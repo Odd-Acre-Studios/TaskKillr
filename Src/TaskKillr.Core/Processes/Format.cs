@@ -36,7 +36,7 @@ public static class Format
         ProcessRecord p = tracked.Process;
         var lines = new List<string>
         {
-            $"Process: {p.Name}, PID {p.Id} ({tracked.Engine}, {tracked.Identity.What.ToLowerInvariant()})",
+            $"Process: {p.Name}, PID {p.Id} ({(tracked.Engine == Engine.DotNet ? ".NET" : tracked.Engine)}, {tracked.Identity.What})",
             $"Started by: {tracked.StartedBy}",
             $"Up: {Uptime(nowUtc - p.Key.StartedUtc)} (since {p.Key.StartedUtc:yyyy-MM-dd HH:mm:ss} UTC)",
             $"Using: {Percent(tracked.CpuPercent)} CPU, {Bytes(p.Memory)} memory, {Bytes(p.GpuMemory)} GPU memory, {p.Handles} handles",

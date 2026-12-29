@@ -13,6 +13,7 @@ public sealed class GameFinder : IGameFinder
 
     private readonly ConcurrentDictionary<string, Engine?> _projects = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, Engine?> _builds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, bool> _apps = new(StringComparer.OrdinalIgnoreCase);
     private readonly string[] _skip =
     [
         Environment.GetFolderPath(Environment.SpecialFolder.Windows),
@@ -26,7 +27,32 @@ public sealed class GameFinder : IGameFinder
             return null;
         if (projectFolders.Any(f => Inside(programPath, f)) && _builds.GetOrAdd(programPath, BuildEngine) is { } built)
             return built;
-        return _skip.Any(s => Inside(programPath, s)) ? null : _projects.GetOrAdd(folder, ProjectEngine);
+        if (_skip.Any(s => Inside(programPath, s)))
+            return null;
+        return _projects.GetOrAdd(folder, ProjectEngine) ?? (_apps.GetOrAdd(programPath, IsAppInRepository) ? Engine.DotNet : null);
+    }
+
+    // A .NET program has its runtime settings beside it. Only ones inside a repository are being worked on; the
+    // machine is full of installed ones.
+    private static bool IsAppInRepository(string program)
+    {
+        try
+        {
+            if (!File.Exists(Path.ChangeExtension(program, ".runtimeconfig.json")))
+                return false;
+            var at = new DirectoryInfo(Path.GetDirectoryName(program)!);
+            for (int depth = 0; at is not null && depth < MaxDepth; depth++, at = at.Parent)
+            {
+                string git = Path.Combine(at.FullName, ".git");
+                if (Directory.Exists(git) || File.Exists(git))
+                    return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Not readable: not one of ours.
+        }
+        return false;
     }
 
     private static bool Inside(string path, string folder) =>

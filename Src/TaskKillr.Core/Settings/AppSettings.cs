@@ -77,7 +77,7 @@ public sealed record AppSettings
         return read with
         {
             Window = WindowPlacementRules.Normalize(read.Window),
-            Page = Math.Clamp(read.Page, 0, 4),
+            Page = Math.Clamp(read.Page, 0, 5),
             RefreshSeconds = RefreshChoices.Contains(read.RefreshSeconds) ? read.RefreshSeconds : Default.RefreshSeconds,
             SortBy = Enum.IsDefined(read.SortBy) ? read.SortBy : Default.SortBy,
             ProjectFolders = read.ProjectFolders ?? [],

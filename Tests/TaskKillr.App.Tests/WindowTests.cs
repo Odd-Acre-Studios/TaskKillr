@@ -34,7 +34,7 @@ public sealed class WindowTests
         ProcessPageViewModel unreal = ui.Page(Engine.Unreal);
         (unreal.Count, unreal.Orphans, unreal.OrphanText).Should().Be((5, 2, "2 orphaned"));
         unreal.Rows.Take(2).Should().OnlyContain(r => r.IsOrphaned, "orphans come first");
-        (ui.Page(Engine.Unity).Count, ui.Page(Engine.Godot).Count, ui.Page(Engine.Global).Count).Should().Be((1, 0, 1));
+        (ui.Page(Engine.Unity).Count, ui.Page(Engine.Godot).Count, ui.Page(Engine.DotNet).Count, ui.Page(Engine.Global).Count).Should().Be((1, 0, 1, 0));
         ui.Named<ListBox>("Rail").GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("orphan") && b.IsVisible).Should().Be(1);
     });
 
@@ -47,6 +47,60 @@ public sealed class WindowTests
         ui.Settle();
         ui.Machine.Ids.Should().NotContain(13).And.Contain([10, 11, 12, 14]);
         ui.Named<TextBlock>("KillText").Text.Should().Be("Killed ShaderCompileWorker.exe (13).");
+    });
+
+    [Fact]
+    public Task AKillsMessageClearsItselfButNotANewerOnes() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        double height = ui.Named<ListBox>("List").Bounds.Height;
+        Kill(13);
+        ui.Named<ListBox>("List").Bounds.Height.Should().Be(height, "the message must not move the list");
+        ui.Time.Advance(TimeSpan.FromSeconds(5));
+        Kill(14);
+        ui.Time.Advance(TimeSpan.FromSeconds(5));
+        ui.Settle();
+        ui.ViewModel.LastKill!.Text.Should().Contain("(14)", "only the first message's time is up");
+        ui.Time.Advance(TimeSpan.FromSeconds(3));
+        ui.Until(() => ui.ViewModel.LastKill is null);
+        ui.Settle();
+        ui.Named<Border>("KillBar").IsVisible.Should().BeFalse();
+
+        void Kill(int id)
+        {
+            ui.Click(ui.KillButton(id));
+            ui.Until(() => ui.ViewModel.LastKill?.Text.Contains($"({id})") == true);
+            ui.Settle();
+        }
+    });
+
+    [Fact]
+    public Task PillsFilterByTheProjectsInTheList() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        ProcessPageViewModel page = ui.Page(Engine.Unreal);
+        Pills().Should().Equal("All 5", "burrow 1", "starfall 4");
+
+        ui.Click(Pill("starfall"));
+        page.Rows.Should().HaveCount(4).And.OnlyContain(r => r.Project == "starfall");
+        (page.Count, page.Orphans).Should().Be((5, 2), "the rail still counts everything");
+
+        ui.Click(Pill("burrow"));
+        page.Rows.Select(r => r.Id).Should().Equal(13);
+        ui.Machine.End(13);
+        ui.Refresh();
+        page.Rows.Should().BeEmpty("the filter stays until it's changed");
+        Pills().Should().Equal("All 4", "burrow 0", "starfall 4");
+        ui.Named<TextBlock>("EmptyText").Text.Should().Be("Nothing running for this project");
+
+        ui.Click(Pill("burrow"));
+        page.Rows.Should().HaveCount(4, "clicking the current one shows everything");
+        Pills().Should().Equal("All 4", "starfall 4");
+        ui.Page(Engine.Global).Filters.Should().BeEmpty("nothing there has a known project");
+
+        Button Pill(string name) => ui.Named<ItemsControl>("Filters").GetVisualDescendants().OfType<Button>()
+            .Single(b => ((ProjectFilterViewModel)b.DataContext!).Label == name);
+        IEnumerable<string> Pills() => page.Filters.Select(f => $"{f.Label} {f.Count}");
     });
 
     [Fact]
@@ -192,6 +246,8 @@ public sealed class WindowTests
         Shoot("unreal");
         ui.ViewModel.SelectedPage = ui.Page(Engine.Godot);
         Shoot("empty");
+        ui.ViewModel.SelectedPage = ui.Page(Engine.DotNet);
+        Shoot("dotnet");
         ui.ViewModel.SelectedPage = ui.ViewModel.Settings;
         Shoot("settings");
 

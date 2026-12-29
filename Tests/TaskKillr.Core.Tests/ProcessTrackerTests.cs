@@ -35,8 +35,47 @@ public sealed class ProcessTrackerTests
 
     [Fact]
     public void ASharedToolNothingClaimsIsGlobal() =>
-        Track(Make.Process(1, "pwsh.exe"), Make.Process(2, "dotnet.exe", parent: 1, line: "dotnet run")).Should().ContainSingle()
+        Track(Make.Process(1, "pwsh.exe"), Make.Process(2, "adb.exe", parent: 1)).Should().ContainSingle()
             .Which.Value.Engine.Should().Be(Engine.Global);
+
+    [Fact]
+    public void DotNetHasItsOwnPageUnlessAnEngineStartedIt()
+    {
+        Dictionary<int, TrackedProcess> found = Track(
+            Make.Process(1, "pwsh.exe"),
+            Make.Process(2, "dotnet.exe", parent: 1, line: @"""C:\Program Files\dotnet\dotnet.exe"" watch run", started: 1),
+            Make.Process(3, "MyApp.exe", parent: 2, started: 2),
+            Make.Process(4, "VBCSCompiler.exe", parent: 60),
+            Make.Process(5, "Unity.exe"),
+            Make.Process(6, "dotnet.exe", parent: 5, line: @"dotnet exec ""C:\tools\Some Server.dll""", started: 1));
+        found.ToDictionary(f => f.Key, f => (f.Value.Engine, f.Value.Identity.What)).Should().BeEquivalentTo(new Dictionary<int, (Engine, string)>
+        {
+            [2] = (Engine.DotNet, "dotnet watch"), [3] = (Engine.DotNet, "Helper"), [4] = (Engine.DotNet, "Build server"),
+            [5] = (Engine.Unity, "Editor"), [6] = (Engine.Unity, "Some Server.dll"),
+        });
+    }
+
+    [Fact]
+    public void AnAppRunFromItsRepositoryIsListedAndCanBeOrphaned()
+    {
+        var tracker = new ProcessTracker(new EverythingIsDotNet(), Folders, 1, Own);
+        TrackedProcess app = tracker.Track([Make.Process(1, "MyApp.exe", parent: 50, path: @"E:\work\app\bin\MyApp.exe")], TrackerOptions.Default, 0).Single();
+        (app.Engine, app.Identity.What, app.Orphaned).Should().Be((Engine.DotNet, "App", true));
+    }
+
+    [Fact]
+    public void WindowsCrashReporterGoesWithWhatCrashed() =>
+        Track(Make.Process(1, "dotnet.exe", line: "dotnet test"), Make.Process(2, "svchost.exe"), Make.Process(3, "WerFault.exe", parent: 2, line: "WerFault.exe -u -p 1 -s 460", started: 5))[3]
+            .Identity.Should().Be(new Identity(Engine.DotNet, ProcessRole.Worker, "Crash report"));
+
+    [Fact]
+    public void NoCopyOfThisAppIsListed() =>
+        Track(Make.Process(1, "dotnet.exe", line: "dotnet run"), Make.Process(2, "TaskKillr.exe", parent: 1, started: 1)).Keys.Should().Equal(1);
+
+    private sealed class EverythingIsDotNet : IGameFinder
+    {
+        public Engine? EngineOf(string programPath, IReadOnlyList<string> projectFolders) => Engine.DotNet;
+    }
 
     [Fact]
     public void AWorkerIsOrphanedOnceWhatStartedItEndsAndStillSaysWhoThatWas()

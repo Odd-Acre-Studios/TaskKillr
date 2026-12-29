@@ -34,7 +34,7 @@ public interface IProcessSource
     IReadOnlyList<ProcessRecord> Read();
 }
 
-/// <summary>Recognizes a game by the project folder its program is in.</summary>
+/// <summary>Recognizes a game by the project folder its program is in, and a .NET app by its repository.</summary>
 public interface IGameFinder
 {
     Engine? EngineOf(string programPath, IReadOnlyList<string> projectFolders);

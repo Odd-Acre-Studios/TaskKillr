@@ -9,7 +9,10 @@ public enum Engine
     Unity,
     Godot,
 
-    /// <summary>A development tool that can't be tied to one engine.</summary>
+    /// <summary>.NET's own tools and apps under development, when no game engine started them.</summary>
+    DotNet,
+
+    /// <summary>Any other development tool that can't be tied to one engine.</summary>
     Global,
 }
 
@@ -40,9 +43,14 @@ public static partial class EngineRules
     /// <summary>Tools more than one engine uses; an engine claims one through its parent or its command line.</summary>
     public static readonly IReadOnlyList<string> SharedTools =
     [
-        "dotnet", "MSBuild", "VBCSCompiler", "csc", "cl", "link", "lld-link", "clang", "clang++", "clang-cl", "rc", "mspdbsrv", "vctip",
+        "dotnet", "MSBuild", "VBCSCompiler", "csc", "testhost", "vstest.console", "cl", "link", "lld-link", "clang", "clang++", "clang-cl", "rc", "mspdbsrv", "vctip",
         "cmake", "ninja", "java", "javaw", "adb", "gradle",
     ];
+
+    private static readonly HashSet<string> DotNetTools = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "dotnet", "MSBuild", "VBCSCompiler", "csc", "testhost", "vstest.console",
+    };
 
     // Programs with a life of their own. An editor may have opened one, but it isn't part of the editor: it gets no
     // page from its parent, and killing the editor leaves it running.
@@ -58,6 +66,9 @@ public static partial class EngineRules
     public static string BaseName(string name) => name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
 
     public static bool StandsAlone(string name) => StandAlone.Contains(BaseName(name));
+
+    /// <summary>Any copy of TaskKillr: killing it from itself, or from another copy, helps nobody.</summary>
+    public static bool IsThisApp(string name) => BaseName(name).Equals("TaskKillr", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsPlumbing(string name) => Plumbing.Contains(BaseName(name));
 
@@ -116,7 +127,20 @@ public static partial class EngineRules
     public static Identity Shared(ProcessRecord process)
     {
         ProcessRole role = ToolRole(BaseName(process.Name), process.CommandLine ?? "");
-        return new Identity(Engine.Global, role, role == ProcessRole.Service ? "Build server" : "Tool");
+        string name = BaseName(process.Name);
+        string what = role == ProcessRole.Service ? "Build server"
+            : name.Equals("dotnet", StringComparison.OrdinalIgnoreCase) ? DotNetCommand(process.CommandLine)
+            : name.Equals("WerFault", StringComparison.OrdinalIgnoreCase) ? "Crash report" : "Tool";
+        return new Identity(DotNetTools.Contains(name) ? Engine.DotNet : Engine.Global, role, what);
+    }
+
+    // Many rows can be dotnet.exe: "dotnet test" or the program it hosts tells them apart.
+    private static string DotNetCommand(string? line)
+    {
+        string argument = FirstArgument().Match(line ?? "") is { Success: true } match ? match.Groups["arg"].Value : "";
+        if (argument.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            return argument[(argument.LastIndexOfAny(['/', '\\']) + 1)..];
+        return argument.Length > 0 && argument.All(char.IsAsciiLetter) ? "dotnet " + argument.ToLowerInvariant() : "Tool";
     }
 
     /// <summary>
@@ -124,7 +148,8 @@ public static partial class EngineRules
     /// go-between that exits at once, so its parent is always gone; what it watches is what matters.
     /// </summary>
     public static int? Watches(ProcessRecord process) =>
-        WatchedId().Match(process.CommandLine ?? "") is { Success: true } match && int.TryParse(match.Groups["id"].ValueSpan, out int id) ? id : null;
+        // Windows' crash reporter names the crashed process with a plain -p, which means other things elsewhere.
+        (BaseName(process.Name).Equals("WerFault", StringComparison.OrdinalIgnoreCase) ? CrashedId() : WatchedId()).Match(process.CommandLine ?? "") is { Success: true } match && int.TryParse(match.Groups["id"].ValueSpan, out int id) ? id : null;
 
     /// <summary>The project folder on a command line, when it gives the whole path.</summary>
     public static string? ProjectPath(string? commandLine)
@@ -247,6 +272,13 @@ public static partial class EngineRules
     // Only a quoted path can have spaces in it.
     [GeneratedRegex(@"""(?:[^""]*[\\/])?(?<name>[^\\/""=:]+)\.uproject""|(?<name>[^\\/""=:\s]+)\.uproject\b", RegexOptions.IgnoreCase)]
     private static partial Regex UnrealProject();
+
+    [GeneratedRegex(@"(?<=\s)-p\s+(?<id>\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex CrashedId();
+
+    // After the program itself, quoted or not.
+    [GeneratedRegex(@"^\s*(?:""[^""]*""|\S+)\s+(?:exec\s+)?(?:""(?<arg>[^""]+)""|(?<arg>\S+))", RegexOptions.IgnoreCase)]
+    private static partial Regex FirstArgument();
 
     // The folder a full .uproject path is in.
     [GeneratedRegex(@"""(?<path>[a-z]:[\\/][^""]*?)[^""\\/]+\.uproject""|(?<![^\s=])(?<path>[a-z]:[\\/][^""\s]*?)[^""\s\\/]+\.uproject\b", RegexOptions.IgnoreCase)]

@@ -22,7 +22,7 @@ public sealed class SettingsAndTextTests
     [InlineData("[]")]
     [InlineData("null")]
     [InlineData("""{"sortBy":"Nonsense"}""")]
-    [InlineData("""{"page":70,"refreshSeconds":0,"projectFolders":null,"window":{"x":1,"y":2,"width":0,"height":700}}""", 4)]
+    [InlineData("""{"page":70,"refreshSeconds":0,"projectFolders":null,"window":{"x":1,"y":2,"width":0,"height":700}}""", 5)]
     public void UnusableSettingsBecomeTheDefaults(string json, int page = 0) =>
         AppSettings.FromJson(json).Should().BeEquivalentTo(AppSettings.Default with { Page = page });
 

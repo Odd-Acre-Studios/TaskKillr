@@ -13,19 +13,23 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
 {
     private IReadOnlyList<TrackedProcess> _latest = [];
     private bool _arranging;
+    private string? _project;
     private CancellationTokenSource? _reading;
 
     public Engine Engine { get; } = engine;
     public string About { get; } = about;
     public ObservableCollection<ProcessRowViewModel> Rows { get; } = [];
     public bool IsEmpty => Rows.Count == 0;
-    public string EmptyText => Engine == Engine.Global ? "No shared tools running" : $"Nothing from {Title} is running";
+    public string EmptyText => _project is not null && _latest.Count > 0 ? "Nothing running for this project" : Engine == Engine.Global ? "No shared tools running" : $"Nothing from {Title} is running";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     public partial ProcessRowViewModel? Selected { get; set; }
 
     public bool HasSelection => Selected is not null;
+
+    /// <summary>All, then each project in the list. Empty while no process has a known project.</summary>
+    public ObservableCollection<ProjectFilterViewModel> Filters { get; } = [];
 
     [ObservableProperty] public partial IReadOnlyList<string> Files { get; private set; } = [];
     [ObservableProperty] public partial string FilesText { get; private set; } = "";
@@ -55,7 +59,45 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
         _latest = [.. all.Where(t => t.Engine == Engine)];
         Count = _latest.Count;
         Orphans = _latest.Count(t => t.Orphaned);
+        ShowFilters();
         Arrange();
+    }
+
+    /// <summary>Narrows the list to a project; the current one again shows everything.</summary>
+    [RelayCommand]
+    private void Filter(ProjectFilterViewModel filter)
+    {
+        _project = filter.IsCurrent ? null : filter.Project;
+        ShowFilters();
+        Arrange(force: true);
+    }
+
+    private static bool Matches(TrackedProcess tracked, string? project) =>
+        project is null || project.Equals(tracked.Project ?? "", StringComparison.OrdinalIgnoreCase);
+
+    // Pills are kept and updated rather than remade, so a refresh can't swallow a click on one.
+    private void ShowFilters()
+    {
+        var projects = new SortedSet<string>(_latest.Select(t => t.Project ?? ""), StringComparer.OrdinalIgnoreCase);
+        // The chosen project keeps its pill after its last process ends: the list shouldn't widen by itself.
+        if (_project is not null)
+            projects.Add(_project);
+        string?[] wanted = projects.All(p => p.Length == 0) ? [] : [null, .. projects.Where(p => p.Length > 0), .. projects.Where(p => p.Length == 0)];
+        if (wanted.Length == 0)
+            _project = null;
+
+        for (int i = Filters.Count - 1; i >= 0; i--)
+        {
+            if (!wanted.Contains(Filters[i].Project, StringComparer.OrdinalIgnoreCase))
+                Filters.RemoveAt(i);
+        }
+        for (int i = 0; i < wanted.Length; i++)
+        {
+            if (i >= Filters.Count || !string.Equals(Filters[i].Project, wanted[i], StringComparison.OrdinalIgnoreCase))
+                Filters.Insert(i, new ProjectFilterViewModel(wanted[i]));
+            Filters[i].Count = _latest.Count(t => Matches(t, wanted[i]));
+            Filters[i].IsCurrent = string.Equals(_project, wanted[i], StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     /// <summary>Sorts by a column; the same one again turns it around.</summary>
@@ -95,7 +137,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
         _arranging = true;
         try
         {
-            Dictionary<ProcessKey, TrackedProcess> latest = _latest.ToDictionary(t => t.Key);
+            Dictionary<ProcessKey, TrackedProcess> latest = _latest.Where(t => Matches(t, _project)).ToDictionary(t => t.Key);
             for (int i = Rows.Count - 1; i >= 0; i--)
             {
                 if (latest.Remove(Rows[i].Key, out TrackedProcess? tracked))
@@ -127,6 +169,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
         }
         Selected = selected is not null && Rows.Contains(selected) ? selected : null;
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(EmptyText));
     }
 
     // Orphans always come first; the chosen column orders the rest, and the start time settles ties.

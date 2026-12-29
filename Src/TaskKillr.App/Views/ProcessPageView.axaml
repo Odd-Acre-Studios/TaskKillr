@@ -4,13 +4,33 @@
              xmlns:s="using:TaskKillr.Core.Settings"
              x:Class="TaskKillr.App.Views.ProcessPageView"
              x:DataType="vm:ProcessPageViewModel">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="24,20,24,16">
-        <StackPanel Spacing="4" Margin="0,0,0,16">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,20,24,16">
+        <StackPanel Spacing="4" Margin="0,0,0,10">
             <TextBlock Text="{Binding Title}" Classes="title" />
             <TextBlock Text="{Binding About}" Classes="quiet" />
         </StackPanel>
 
-        <Border Grid.Row="1" Classes="well" ClipToBounds="True">
+        <!-- One row at a fixed height, pills or not, so the list below never shifts. -->
+        <ScrollViewer Grid.Row="1" Height="40" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,6">
+            <ItemsControl x:Name="Filters" ItemsSource="{Binding Filters}" VerticalAlignment="Top">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProjectFilterViewModel">
+                        <Button Classes="filter" Classes.current="{Binding IsCurrent}" CommandParameter="{Binding}"
+                                Command="{Binding $parent[ItemsControl].((vm:ProcessPageViewModel)DataContext).FilterCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding Label}" />
+                                <TextBlock Text="{Binding Count}" Opacity="0.65" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Classes="well" ClipToBounds="True">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="*,140,58,54,74,76,74,70,108,72,62" Margin="14,8,14,4">
                     <Button Grid.Column="0" Classes="column" HorizontalAlignment="Left" ToolTip.Tip="The program's name, and what it is"
@@ -143,7 +163,7 @@
         </Border>
 
         <!-- The selected process: where it came from, and the files it has hold of. -->
-        <Border x:Name="Details" Grid.Row="2" Classes="card" Margin="0,12,0,0" Height="220" IsVisible="{Binding HasSelection}">
+        <Border x:Name="Details" Grid.Row="3" Classes="card" Margin="0,12,0,0" Height="220" IsVisible="{Binding HasSelection}">
             <Grid ColumnDefinitions="*,24,*">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Spacing="2">

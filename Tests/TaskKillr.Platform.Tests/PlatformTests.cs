@@ -143,6 +143,21 @@ public sealed class PlatformTests : IDisposable
     }
 
     [Fact]
+    public void ADotNetAppIsKnownOnlyInsideARepository()
+    {
+        foreach (string place in new[] { "installed", "repo" })
+        {
+            Directory.CreateDirectory(Path.Combine(_folder, place, "bin"));
+            File.WriteAllText(Path.Combine(_folder, place, "bin", "MyApp.runtimeconfig.json"), "{}");
+        }
+        Directory.CreateDirectory(Path.Combine(_folder, "repo", ".git"));
+        var finder = new GameFinder();
+        finder.EngineOf(Path.Combine(_folder, "repo", "bin", "MyApp.exe"), []).Should().Be(Engine.DotNet);
+        finder.EngineOf(Path.Combine(_folder, "repo", "bin", "other.exe"), []).Should().BeNull();
+        finder.EngineOf(Path.Combine(_folder, "installed", "bin", "MyApp.exe"), []).Should().BeNull();
+    }
+
+    [Fact]
     public void SettingsSurviveARestart()
     {
         string path = Path.Combine(_folder, "new", "settings.json");

@@ -37,7 +37,7 @@ public sealed class ProcessTracker(IGameFinder games, IProjectFinder projects, i
 
         foreach (ProcessRecord process in processes)
         {
-            if (process.Id == ownId || EngineRules.IsPlumbing(process.Name) || Resolve(process, 0) is not { } identity)
+            if (process.Id == ownId || EngineRules.IsThisApp(process.Name) || EngineRules.IsPlumbing(process.Name) || Resolve(process, 0) is not { } identity)
                 continue;
             if (identity.Role == ProcessRole.Game && !options.ShowGames)
                 continue;
@@ -77,17 +77,27 @@ public sealed class ProcessTracker(IGameFinder games, IProjectFinder projects, i
                 return own;
             if (EngineRules.IsStoreInstall(process.Path))
                 return null;
-            if (process.Path is { } path && games.EngineOf(path, options.ProjectFolders) is { } engine)
+            Engine? found = process.Path is { } path ? games.EngineOf(path, options.ProjectFolders) : null;
+            if (found is { } engine and not Engine.DotNet)
                 return new Identity(engine, ProcessRole.Game, "Game");
             // Started by something on an engine's page: it goes on that page too.
-            if (tree.Owner(process) is { } owner && Resolve(owner, depth + 1) is { Engine: not Engine.Global } from)
-            {
-                Identity asTool = EngineRules.Shared(process);
-                return asTool with { Engine = from.Engine, What = asTool.Role == ProcessRole.Service ? asTool.What : "Helper" };
-            }
+            Identity? from = tree.Owner(process) is { } owner ? Resolve(owner, depth + 1) : null;
+            if (from is { Engine: not (Engine.Global or Engine.DotNet) })
+                return Helper(process, from.Engine);
             if (_known.TryGetValue(process.Key, out Memory? memory) && memory.Identity.Engine != Engine.Global)
                 return memory.Identity;
+            // An app nobody is waiting for any more is as stuck as any tool, so it can be an orphan.
+            if (found is Engine.DotNet)
+                return new Identity(Engine.DotNet, ProcessRole.Worker, "App");
+            if (from is { Engine: Engine.DotNet } && EngineRules.Shared(process).Engine != Engine.DotNet)
+                return Helper(process, Engine.DotNet);
             return EngineRules.IsSharedTool(process.Name, options.ExtraPrograms) ? EngineRules.Shared(process) : null;
+        }
+
+        static Identity Helper(ProcessRecord process, Engine engine)
+        {
+            Identity asTool = EngineRules.Shared(process);
+            return asTool with { Engine = engine, What = asTool.What == "Tool" ? "Helper" : asTool.What };
         }
 
         // The project a command line opens: its own, or that of whatever started it.

@@ -27,8 +27,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 "The editor, its import workers, shader compilers, script builds and batch runs."),
             List(Engine.Godot, "Godot", "M5 8 L8 4 L10 6 H14 L16 4 L19 8 V16 A3 3 0 0 1 16 19 H8 A3 3 0 0 1 5 16 Z M9 11 V13 M15 11 V13",
                 "The editor, headless runs, and games started from it."),
+            List(Engine.DotNet, ".NET", "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M13.5 5 L10.5 19",
+                "dotnet, builds, tests and your own apps, when no game engine started them."),
             List(Engine.Global, "Global", "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M3 12 H21 M12 3 C7.5 8 7.5 16 12 21 C16.5 16 16.5 8 12 3",
-                "Shared tools (dotnet, compilers, Java) that nothing ties to one engine."),
+                "Other tools (native compilers, Java) that nothing ties to one engine."),
         ];
         Settings = new SettingsPageViewModel(host, RefreshNow);
         Pages = [.. _lists, Settings];
@@ -51,13 +53,29 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] public partial PageViewModel SelectedPage { get; set; }
     [ObservableProperty] public partial UpdateBanner? Banner { get; private set; }
 
-    /// <summary>What the last kill did, until it's dismissed or another replaces it.</summary>
+    /// <summary>How long a successful kill's message stays.</summary>
+    public static readonly TimeSpan KillMessageTime = TimeSpan.FromSeconds(8);
+
+    /// <summary>What the last kill did. A success clears itself; a failure stays until it's dismissed or another kill replaces it.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(KillSucceeded), nameof(KillFailed))]
     public partial KillReport? LastKill { get; private set; }
 
     public bool KillSucceeded => LastKill is { Succeeded: true };
     public bool KillFailed => LastKill is { Succeeded: false };
+
+    partial void OnLastKillChanged(KillReport? value)
+    {
+        if (value is { Succeeded: true })
+            _ = ClearLaterAsync(value);
+    }
+
+    private async Task ClearLaterAsync(KillReport report)
+    {
+        await Task.Delay(KillMessageTime, _host.Time);
+        if (ReferenceEquals(LastKill, report)) // not a newer kill's message
+            LastKill = null;
+    }
 
     partial void OnSelectedPageChanged(PageViewModel value)
     {

@@ -55,15 +55,17 @@
             </DockPanel>
         </Border>
 
-        <!-- What the last kill did. At the foot, so it never pushes the list down under the pointer. -->
-        <Border x:Name="KillBar" DockPanel.Dock="Bottom" Padding="24,8" IsVisible="{Binding LastKill, Converter={x:Static ObjectConverters.IsNotNull}}"
-                Classes.ready="{Binding KillSucceeded}" Classes.warn="{Binding KillFailed}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Dismiss" Classes="plain small" Command="{Binding DismissKillCommand}" />
-                <TextBlock x:Name="KillText" Text="{Binding LastKill.Text, FallbackValue=''}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </DockPanel>
-        </Border>
+        <Panel>
+            <ContentControl x:Name="Page" Content="{Binding SelectedPage}" />
 
-        <ContentControl x:Name="Page" Content="{Binding SelectedPage}" />
+            <!-- What the last kill did. Over the page, so its coming and going never moves the list under the pointer. -->
+            <Border x:Name="KillBar" VerticalAlignment="Bottom" Padding="24,8" IsVisible="{Binding LastKill, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Classes.ready="{Binding KillSucceeded}" Classes.warn="{Binding KillFailed}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Dismiss" Classes="plain small" Command="{Binding DismissKillCommand}" />
+                    <TextBlock x:Name="KillText" Text="{Binding LastKill.Text, FallbackValue=''}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+        </Panel>
     </DockPanel>
 </Window>
