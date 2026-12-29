@@ -4,6 +4,7 @@ A small Windows app for finding and killing stuck game development processes, wi
 
 - A page each for **Unreal**, **Unity** and **Godot**, showing the editor and everything it started: commandlets, shader
   compilers, `dotnet`, crash handlers, running games. Shared tools that nothing ties to one engine are under **Global**.
+- The **project** each one was started for, so you know which agent to ask. It still works after whatever started it has ended.
 - CPU, memory, GPU memory, handles, threads, ports and uptime for each process. Select one to see its command line, what started
   it, and the files it has open.
 - An **Orphaned** pill for processes still running after what they depended on has ended, counted in the side rail.
@@ -34,3 +35,8 @@ dotnet test --solution TaskKillr.slnx
 ./Scripts/pack.sh         # build the installer locally
 git config core.hooksPath .githooks    # once per clone: scan each commit for secrets
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled Space Grotesk typeface is under the SIL Open Font License, in
+`Src/TaskKillr.App/Assets/Fonts`.

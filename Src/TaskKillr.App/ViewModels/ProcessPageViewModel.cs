@@ -65,7 +65,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
         host.UpdateSettings(s => s with
         {
             SortBy = column,
-            SortDescending = s.SortBy == column ? !s.SortDescending : column is not (SortColumn.Name or SortColumn.Id or SortColumn.Ports),
+            SortDescending = s.SortBy == column ? !s.SortDescending : column is not (SortColumn.Name or SortColumn.Project or SortColumn.Id or SortColumn.Ports),
         });
         sortChanged();
     }
@@ -135,6 +135,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
         Func<TrackedProcess, IComparable> by = SortBy switch
         {
             SortColumn.Name => t => t.Process.Name.ToUpperInvariant(),
+            SortColumn.Project => t => t.Project?.ToUpperInvariant() ?? "\uFFFF", // unknown ones last
             SortColumn.Id => t => t.Process.Id,
             SortColumn.Cpu => t => t.CpuPercent,
             SortColumn.Memory => t => t.Process.Memory,

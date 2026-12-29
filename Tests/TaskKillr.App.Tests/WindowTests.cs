@@ -86,6 +86,8 @@ public sealed class WindowTests
     {
         using var ui = new UiHarness(Busy());
         ProcessPageViewModel page = ui.Page(Engine.Unreal);
+        page.SortCommand.Execute(SortColumn.Project);
+        page.Rows.Select(r => r.Project).Should().Equal("burrow", "starfall", "starfall", "starfall", "starfall");
         page.SortCommand.Execute(SortColumn.Memory);
         page.Rows.Select(r => r.Id).Should().Equal(14, 13, 10, 12, 11);
         page.SortCommand.Execute(SortColumn.Memory);
@@ -100,14 +102,14 @@ public sealed class WindowTests
         using (var first = new UiHarness(Busy(), settings))
         {
             first.Window.Position = new PixelPoint(120, 60);
-            (first.Window.Width, first.Window.Height) = (1240, 640);
+            (first.Window.Width, first.Window.Height) = (1360, 640);
             first.ViewModel.SelectedPage = first.Page(Engine.Unity);
             first.Settle();
         }
-        settings.Stored.Window.Should().Be(new WindowPlacement(120, 60, 1240, 640));
+        settings.Stored.Window.Should().Be(new WindowPlacement(120, 60, 1360, 640));
         using (var second = new UiHarness(Busy(), settings))
         {
-            (second.Window.Position, second.Window.ClientSize).Should().Be((new PixelPoint(120, 60), new Size(1240, 640)));
+            (second.Window.Position, second.Window.ClientSize).Should().Be((new PixelPoint(120, 60), new Size(1360, 640)));
             second.ViewModel.SelectedPage.Title.Should().Be("Unity");
             second.Window.WindowState = WindowState.Maximized;
             second.Settle();

@@ -4,7 +4,7 @@
     Bump with Scripts/bump-version.sh. 0.0.0 is "nothing shippable yet": the release workflow skips it.
   -->
   <PropertyGroup>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>0.1.1</VersionPrefix>
     <!-- Keeps the informational version a clean "1.2.3" (no "+<commit>"), for the title and the update check. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>

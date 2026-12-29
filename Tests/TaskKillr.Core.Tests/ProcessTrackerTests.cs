@@ -5,7 +5,8 @@ namespace TaskKillr.Core.Tests;
 public sealed class ProcessTrackerTests
 {
     private const int Own = 9999;
-    private readonly ProcessTracker _tracker = new(new NoGames(), processors: 4, ownId: Own);
+    private static readonly FakeProjects Folders = new();
+    private readonly ProcessTracker _tracker = new(new NoGames(), Folders, processors: 4, ownId: Own);
 
     private Dictionary<int, TrackedProcess> Track(params ProcessRecord[] processes) =>
         _tracker.Track(processes, TrackerOptions.Default, 0).ToDictionary(t => t.Process.Id);
@@ -21,6 +22,16 @@ public sealed class ProcessTrackerTests
         found.Values.Should().OnlyContain(t => t.Engine == Engine.Unreal && t.Project == "Starfall" && !t.Orphaned).And.HaveCount(4);
         found[3].StartedBy.Should().Be("cmd.exe (2)");
     }
+
+    [Fact]
+    public void AnOrphanSeenForTheFirstTimeIsNamedByWhereItWasLaunched() =>
+        Track(Make.Process(FakeProjects.LaunchedFromBurrow, "ShaderCompileWorker.exe", parent: 1))[FakeProjects.LaunchedFromBurrow]
+            .Project.Should().Be("burrow-repo");
+
+    [Fact]
+    public void AProjectOnTheCommandLineGoesByItsRepositoryAndBeatsTheLaunchFolder() =>
+        Track(Make.Process(FakeProjects.LaunchedFromBurrow, "Unity.exe", line: @"Unity.exe -projectPath E:\work\starfall-repo\Client"))
+            [FakeProjects.LaunchedFromBurrow].Project.Should().Be("starfall-repo");
 
     [Fact]
     public void ASharedToolNothingClaimsIsGlobal() =>

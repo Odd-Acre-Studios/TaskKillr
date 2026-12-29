@@ -43,6 +43,19 @@ public sealed class EngineRulesTests
     public void AShippedGamesHelpersAreLeftOut(string path, bool leftOut) =>
         (EngineRules.Identify(Make.Process(1, Path.GetFileName(path), path: path)) is null).Should().Be(leftOut);
 
+    [Fact]
+    public void AGamesCrashHandlerIsNotTheEditors() =>
+        EngineRules.Identify(Make.Process(1, "UnityCrashHandler64.exe", path: @"C:\Games\Some Game\UnityCrashHandler64.exe")).Should().BeNull();
+
+    [Theory]
+    [InlineData(@"UnrealEditor.exe ""E:\my work\Starfall\Starfall.uproject"" -game", @"E:\my work\Starfall\")]
+    [InlineData("UnrealEditor.exe E:/work/Starfall/Starfall.uproject", "E:/work/Starfall/")]
+    [InlineData("dotnet UnrealBuildTool.dll -Project=E:/work/Starfall/Starfall.uproject", "E:/work/Starfall/")]
+    [InlineData(@"Unity.exe -projectPath ""C:\work\My Game""", @"C:\work\My Game")]
+    [InlineData("UnrealEditor.exe Starfall.uproject", null)]
+    [InlineData("godot.exe --path .", null)]
+    public void TheProjectFolderIsReadFromTheCommandLine(string line, string? folder) => EngineRules.ProjectPath(line).Should().Be(folder);
+
     [Theory]
     [InlineData(@"UnrealEditor.exe ""E:\work\Starfall\Starfall.uproject"" -game", "Starfall")]
     [InlineData(@"Unity.exe -batchmode -projectPath ""C:\work\My Game\"" -quit", "My Game")]

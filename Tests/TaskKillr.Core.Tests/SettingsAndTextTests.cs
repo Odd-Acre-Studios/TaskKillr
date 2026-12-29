@@ -43,7 +43,7 @@ public sealed class SettingsAndTextTests
     public void TheTextForAnAgentSaysWhatItIsAndHidesSecrets()
     {
         ProcessRecord process = Make.Process(42, "UnrealEditor-Cmd.exe", parent: 7, line: "UnrealEditor-Cmd.exe Starfall.uproject -run=Cook -token=abc123");
-        TrackedProcess tracked = new ProcessTracker(new NoGames(), 1, 0).Track([process], TrackerOptions.Default, 0).Single();
+        TrackedProcess tracked = new ProcessTracker(new NoGames(), new FakeProjects(), 1, 0).Track([process], TrackerOptions.Default, 0).Single();
         string text = Format.ForAgent(tracked, process.Key.StartedUtc.AddMinutes(90), new LogRedactor().HideSecrets);
         text.Should().Contain("PID 42").And.Contain("Orphaned").And.Contain("Up: 1h 30m").And.Contain("Project: Starfall").And.Contain("-run=Cook")
             .And.NotContain("abc123");

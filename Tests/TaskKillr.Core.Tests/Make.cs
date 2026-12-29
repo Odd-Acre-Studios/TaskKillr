@@ -12,6 +12,17 @@ internal static class Make
         new(new ProcessKey(id, Epoch + TimeSpan.FromSeconds(started).Ticks), parent, name) { CommandLine = line, Path = path };
 }
 
+/// <summary>Repositories are the folders ending in "-repo".</summary>
+internal sealed class FakeProjects : IProjectFinder
+{
+    public const int LaunchedFromBurrow = 77;
+
+    public string? ProjectAt(string folder) => folder.Split('/', '\\').FirstOrDefault(f => f.EndsWith("-repo", StringComparison.Ordinal));
+
+    public IReadOnlyList<string> StartFolders(ProcessKey process) =>
+        process.Id == LaunchedFromBurrow ? [@"E:\Engine\Binaries\Win64", "E:/work/burrow-repo/Tools"] : [];
+}
+
 internal sealed class NoGames : IGameFinder
 {
     public Engine? EngineOf(string programPath, IReadOnlyList<string> projectFolders) => null;

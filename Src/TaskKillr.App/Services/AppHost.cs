@@ -13,7 +13,7 @@ public sealed class AppHost : IDisposable
     private readonly ISettingsStore _store;
     private readonly IDiagSink _sink;
 
-    public AppHost(IProcessSource source, IProcessKiller killer, IHeldFilesReader files, IGameFinder games, ISettingsStore store,
+    public AppHost(IProcessSource source, IProcessKiller killer, IHeldFilesReader files, IGameFinder games, IProjectFinder projects, ISettingsStore store,
         IDiagSink sink, IUpdater updater, TimeProvider time, bool devCopy, string? logsFolder = null)
     {
         _store = store;
@@ -26,7 +26,7 @@ public sealed class AppHost : IDisposable
         LogsFolder = logsFolder;
         Log = new DiagLog(sink, new LogRedactor());
         Updates = new UpdateService(updater, time, Log);
-        Tracker = new ProcessTracker(games, Environment.ProcessorCount, Environment.ProcessId);
+        Tracker = new ProcessTracker(games, projects, Environment.ProcessorCount, Environment.ProcessId);
         Killer = new KillService(source, killer, Environment.ProcessId);
     }
 
@@ -47,7 +47,7 @@ public sealed class AppHost : IDisposable
     public static AppHost CreateReal(bool dev)
     {
         AppPaths paths = AppPaths.ForCurrentUser(dev);
-        return new AppHost(new ProcessReader(), new ProcessKiller(), new HeldFilesReader(), new GameFinder(), new SettingsStore(paths.Settings),
+        return new AppHost(new ProcessReader(), new ProcessKiller(), new HeldFilesReader(), new GameFinder(), new ProjectFinder(), new SettingsStore(paths.Settings),
             new FileDiagSink(paths.Logs), new VelopackUpdater(), TimeProvider.System, dev, paths.Logs);
     }
 

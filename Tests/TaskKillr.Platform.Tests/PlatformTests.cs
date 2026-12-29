@@ -110,6 +110,39 @@ public sealed class PlatformTests : IDisposable
     }
 
     [Fact]
+    public async Task AProcessStillSaysWhichRepositoryItWasLaunchedFrom()
+    {
+        string inside = Path.Combine(_folder, "burrow", "Tools");
+        Directory.CreateDirectory(inside);
+        Directory.CreateDirectory(Path.Combine(_folder, "burrow", ".git"));
+        var start = new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory };
+        start.Environment["PWD"] = inside.Replace('\\', '/');
+        using Process process = Process.Start(start)!;
+        try
+        {
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+            var finder = new ProjectFinder();
+            IReadOnlyList<string> folders = finder.StartFolders(_reader.Read().Single(p => p.Id == process.Id).Key);
+            folders.Should().HaveCount(2, "its working directory and PWD, and nothing else of its environment");
+            folders.Select(finder.ProjectAt).Should().Equal(null, "burrow");
+        }
+        finally
+        {
+            process.Kill();
+            await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public void AnEngineBuiltFromSourceIsNotAProject()
+    {
+        string engine = Path.Combine(_folder, "UE_Source");
+        Directory.CreateDirectory(Path.Combine(engine, "Engine", "Binaries", "Win64"));
+        Directory.CreateDirectory(Path.Combine(engine, ".git"));
+        new ProjectFinder().ProjectAt(Path.Combine(engine, "Engine", "Binaries", "Win64")).Should().BeNull();
+    }
+
+    [Fact]
     public void SettingsSurviveARestart()
     {
         string path = Path.Combine(_folder, "new", "settings.json");

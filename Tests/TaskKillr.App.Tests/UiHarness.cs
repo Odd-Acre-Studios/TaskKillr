@@ -34,7 +34,7 @@ internal sealed class UiHarness : IDisposable
         Machine = machine;
         Settings = settings ?? new MemorySettings();
         Time = new FakeTimeProvider(FakeMachine.Now);
-        Host = new AppHost(machine, machine, machine, new NoGames(), Settings, new NoLog(), Updater, Time, devCopy: false);
+        Host = new AppHost(machine, machine, machine, new NoGames(), machine, Settings, new NoLog(), Updater, Time, devCopy: false);
         ViewModel = new MainWindowViewModel(Host);
         Window = new MainWindow { DataContext = ViewModel, Host = Host };
         Window.Show();
@@ -107,7 +107,7 @@ internal sealed class UiHarness : IDisposable
     }
 }
 
-internal sealed class FakeMachine : IProcessSource, IProcessKiller, IHeldFilesReader
+internal sealed class FakeMachine : IProcessSource, IProcessKiller, IHeldFilesReader, IProjectFinder
 {
     public static readonly DateTimeOffset Now = new(2026, 1, 2, 12, 0, 0, TimeSpan.Zero);
     private readonly List<ProcessRecord> _running = [];
@@ -145,6 +145,10 @@ internal sealed class FakeMachine : IProcessSource, IProcessKiller, IHeldFilesRe
         processes.ToList().ForEach(k => End(k.Id));
         return processes.ToDictionary(k => k, _ => KillResult.Killed);
     }
+
+    public string? ProjectAt(string folder) => folder.EndsWith("Burrow", StringComparison.Ordinal) ? "burrow" : folder.Contains("Starfall") ? "starfall" : null;
+
+    public IReadOnlyList<string> StartFolders(ProcessKey process) => process.Id == 13 ? [@"E:\Games\Burrow"] : [];
 
     public bool KillElevated(IReadOnlyList<ProcessKey> processes) => throw new InvalidOperationException("Nothing here needs elevation.");
 

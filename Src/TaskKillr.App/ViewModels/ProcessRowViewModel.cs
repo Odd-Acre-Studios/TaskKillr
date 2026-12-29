@@ -22,6 +22,7 @@ public sealed partial class ProcessRowViewModel : ObservableObject
     public bool IsService => Tracked.Identity.Role == ProcessRole.Service;
 
     [ObservableProperty] public partial string About { get; private set; } = "";
+    [ObservableProperty] public partial string Project { get; private set; } = "";
     [ObservableProperty] public partial string StartedBy { get; private set; } = "";
     [ObservableProperty] public partial string Cpu { get; private set; } = "";
     [ObservableProperty] public partial string Memory { get; private set; } = "";
@@ -55,7 +56,8 @@ public sealed partial class ProcessRowViewModel : ObservableObject
     {
         Tracked = tracked;
         ProcessRecord p = tracked.Process;
-        About = tracked.Project is { } project ? $"{tracked.Identity.What} - {project}" : tracked.Identity.What;
+        About = tracked.Identity.What;
+        Project = tracked.Project ?? ""; // blank when it isn't known, never a guess
         StartedBy = "Started by " + tracked.StartedBy;
         Cpu = Format.Percent(tracked.CpuPercent);
         Memory = Format.Bytes(p.Memory);

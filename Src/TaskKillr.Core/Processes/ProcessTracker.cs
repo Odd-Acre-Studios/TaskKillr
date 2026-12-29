@@ -18,7 +18,7 @@ public sealed record TrackerOptions(bool ShowGames, IReadOnlyList<string> Projec
 /// Sorts each reading of the machine's processes onto the engines' pages. It remembers what it learned while a parent
 /// was alive, so a worker still says whose it was after that parent has gone.
 /// </summary>
-public sealed class ProcessTracker(IGameFinder games, int processors, int ownId)
+public sealed class ProcessTracker(IGameFinder games, IProjectFinder projects, int processors, int ownId)
 {
     private sealed record Memory(Identity Identity, string? Parent, string? Project);
 
@@ -45,7 +45,7 @@ public sealed class ProcessTracker(IGameFinder games, int processors, int ownId)
             _known.TryGetValue(process.Key, out Memory? memory);
             ProcessRecord? parent = tree.Parent(process);
             string? parentName = parent?.Name ?? memory?.Parent;
-            string? project = ProjectOf(process) ?? memory?.Project;
+            string? project = NamedProject(process) ?? memory?.Project ?? StartProject(process);
             known[process.Key] = new Memory(identity, parentName, project);
 
             string startedBy = parentName is null
@@ -90,15 +90,20 @@ public sealed class ProcessTracker(IGameFinder games, int processors, int ownId)
             return EngineRules.IsSharedTool(process.Name, options.ExtraPrograms) ? EngineRules.Shared(process) : null;
         }
 
-        string? ProjectOf(ProcessRecord process)
+        // The project a command line opens: its own, or that of whatever started it.
+        string? NamedProject(ProcessRecord process) => Lineage(process)
+            .Select(p => (EngineRules.ProjectPath(p.CommandLine) is { } path ? projects.ProjectAt(path) : null) ?? EngineRules.Project(p.CommandLine))
+            .FirstOrDefault(name => name is not null);
+
+        // The project it was launched from. This outlives the parent, so it still names an orphan's.
+        string? StartProject(ProcessRecord process) => Lineage(process)
+            .SelectMany(p => projects.StartFolders(p.Key)).Select(projects.ProjectAt).FirstOrDefault(name => name is not null);
+
+        IEnumerable<ProcessRecord> Lineage(ProcessRecord process)
         {
             ProcessRecord? at = process;
             for (int depth = 0; at is not null && depth < 32 && !EngineRules.StandsAlone(at.Name); depth++, at = tree.Owner(at))
-            {
-                if (EngineRules.Project(at.CommandLine) is { } project)
-                    return project;
-            }
-            return null;
+                yield return at;
         }
     }
 }

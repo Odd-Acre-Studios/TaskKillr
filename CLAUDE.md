@@ -25,6 +25,9 @@ Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png
   without being part of one.
 - **Orphaned** means a worker or windowless editor whose owner is gone. The owner is the process it names on its command line
   (Unreal's crash reporter: `-MONITOR=<pid>`), else its parent. Services (zenserver, build servers) and open editors never count.
+- **A process's project** comes from command lines, then from where it was launched (`ProjectFinder`), which outlives its parent.
+  Only its working directory and `PWD` are read, and only for listed processes and what started them: opening every process that way
+  can upset games' anti-cheat.
 - **Kills have no confirmation**, so rows must not move under the pointer (`ProcessPageViewModel.HoldOrder`).
 - **The app never elevates itself.** When Windows refuses, `ProcessKiller` elevates the system's own `taskkill.exe`. Don't replace
   it with an elevated copy of this app: the install folder is writable by the user.

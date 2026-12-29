@@ -14,6 +14,7 @@ public enum SortColumn
     Threads,
     Ports,
     Uptime,
+    Project,
 }
 
 public interface ISettingsStore

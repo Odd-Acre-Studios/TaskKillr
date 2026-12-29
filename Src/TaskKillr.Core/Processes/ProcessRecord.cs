@@ -40,6 +40,16 @@ public interface IGameFinder
     Engine? EngineOf(string programPath, IReadOnlyList<string> projectFolders);
 }
 
+/// <summary>Names the project a process was started for.</summary>
+public interface IProjectFinder
+{
+    /// <summary>The project a folder is in, or null.</summary>
+    string? ProjectAt(string folder);
+
+    /// <summary>Where a process was started from, best clue first. Only asked about processes that are listed, and what started them.</summary>
+    IReadOnlyList<string> StartFolders(ProcessKey process);
+}
+
 /// <param name="Files">Open files first, then loaded libraries; Windows' own are left out.</param>
 /// <param name="Note">Why the list may be incomplete, or null.</param>
 public sealed record HeldFiles(IReadOnlyList<string> Files, string? Note = null);

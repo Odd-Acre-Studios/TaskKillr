@@ -89,6 +89,9 @@ public static partial class EngineRules
 
         if (UnrealName().IsMatch(name))
             return Unreal(name, line);
+        // Every Unity game ships a crash handler; outside the editor it belongs wherever its game does.
+        if (name.StartsWith("UnityCrashHandler", StringComparison.OrdinalIgnoreCase) && !Has(path, @"\Editor\"))
+            return null;
         if (UnityName().IsMatch(name))
             return Unity(name, line);
         if (name.StartsWith("godot", StringComparison.OrdinalIgnoreCase))
@@ -122,6 +125,17 @@ public static partial class EngineRules
     /// </summary>
     public static int? Watches(ProcessRecord process) =>
         WatchedId().Match(process.CommandLine ?? "") is { Success: true } match && int.TryParse(match.Groups["id"].ValueSpan, out int id) ? id : null;
+
+    /// <summary>The project folder on a command line, when it gives the whole path.</summary>
+    public static string? ProjectPath(string? commandLine)
+    {
+        if (string.IsNullOrEmpty(commandLine))
+            return null;
+        string? path = UnrealPath().Match(commandLine) is { Success: true } unreal ? unreal.Groups["path"].Value
+            : ProjectFolder().Match(commandLine) is { Success: true } folder ? (folder.Groups["quoted"].Success ? folder.Groups["quoted"] : folder.Groups["bare"]).Value
+            : null;
+        return path is [_, ':', '/' or '\\', ..] ? path : null;
+    }
 
     /// <summary>The project named on a command line ("Starfall" for ...\Starfall.uproject), or null.</summary>
     public static string? Project(string? commandLine)
@@ -233,6 +247,10 @@ public static partial class EngineRules
     // Only a quoted path can have spaces in it.
     [GeneratedRegex(@"""(?:[^""]*[\\/])?(?<name>[^\\/""=:]+)\.uproject""|(?<name>[^\\/""=:\s]+)\.uproject\b", RegexOptions.IgnoreCase)]
     private static partial Regex UnrealProject();
+
+    // The folder a full .uproject path is in.
+    [GeneratedRegex(@"""(?<path>[a-z]:[\\/][^""]*?)[^""\\/]+\.uproject""|(?<![^\s=])(?<path>[a-z]:[\\/][^""\s]*?)[^""\s\\/]+\.uproject\b", RegexOptions.IgnoreCase)]
+    private static partial Regex UnrealPath();
 
     [GeneratedRegex(@"(?<=\s)(-projectPath|--path)[\s=]+(""(?<quoted>[^""]+)""|(?<bare>[^\s""]+))", RegexOptions.IgnoreCase)]
     private static partial Regex ProjectFolder();

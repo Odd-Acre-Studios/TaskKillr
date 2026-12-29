@@ -40,6 +40,10 @@ internal static unsafe class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, char* name, ref int size);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadProcessMemory(SafeProcessHandle process, nint at, void* to, nint size, out nint read);
+
     [DllImport("kernel32.dll")]
     public static extern nint GetCurrentProcess();
 
