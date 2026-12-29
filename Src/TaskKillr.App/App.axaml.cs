@@ -42,6 +42,12 @@ public sealed partial class App : Application
                 host.Start();
                 _ = viewModel.RunAsync(() => window.WindowState != WindowState.Minimized, stop.Token);
             };
+            window.Activated += (_, _) => viewModel.RefreshNow();
+            window.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Window.WindowStateProperty && window.WindowState != WindowState.Minimized)
+                    viewModel.RefreshNow();
+            };
             desktop.Exit += (_, _) =>
             {
                 stop.Cancel();

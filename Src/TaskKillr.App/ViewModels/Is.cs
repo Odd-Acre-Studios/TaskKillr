@@ -14,7 +14,7 @@ public static class Is
     /// <summary>Whether the list is sorted by the column named in the parameter.</summary>
     public static readonly IValueConverter Column = new FuncValueConverter<SortColumn, SortColumn, bool>((now, column) => now == column);
 
-    public static readonly IValueConverter Seconds = new FuncValueConverter<int, string>(s => s == 1 ? "Every second" : $"Every {s} seconds");
+    public static readonly IValueConverter Seconds = new FuncValueConverter<int, string>(s => $"Every {s} seconds");
 
     /// <summary>The sort arrow: down for largest first.</summary>
     public static readonly IValueConverter Arrow = new FuncValueConverter<bool, string>(descending => descending ? "M1 1 L4 5 L7 1" : "M1 5 L4 1 L7 5");

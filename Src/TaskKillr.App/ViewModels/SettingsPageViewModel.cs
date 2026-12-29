@@ -10,10 +10,12 @@ namespace TaskKillr.App.ViewModels;
 public sealed partial class SettingsPageViewModel : PageViewModel
 {
     private readonly AppHost _host;
+    private readonly Action _paceChanged;
 
-    public SettingsPageViewModel(AppHost host) : base("Settings", "M4 7h9 M19 7h1 M16 4.5v5 M4 17h1 M11 17h9 M8 14.5v5")
+    public SettingsPageViewModel(AppHost host, Action paceChanged) : base("Settings", "M4 7h9 M19 7h1 M16 4.5v5 M4 17h1 M11 17h9 M8 14.5v5")
     {
         _host = host;
+        _paceChanged = paceChanged;
         AppSettings s = host.Settings;
         RefreshSeconds = s.RefreshSeconds;
         ShowGames = s.ShowGames;
@@ -40,7 +42,11 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     [ObservableProperty] public partial UpdateStatusText Update { get; private set; }
 
-    partial void OnRefreshSecondsChanged(int value) => _host.UpdateSettings(s => s with { RefreshSeconds = value });
+    partial void OnRefreshSecondsChanged(int value)
+    {
+        _host.UpdateSettings(s => s with { RefreshSeconds = value });
+        _paceChanged();
+    }
 
     partial void OnShowGamesChanged(bool value) => _host.UpdateSettings(s => s with { ShowGames = value });
 

@@ -29,7 +29,7 @@ public sealed record AppSettings
 {
     public static readonly AppSettings Default = new();
 
-    public static readonly IReadOnlyList<int> RefreshChoices = [1, 2, 5, 10];
+    public static readonly IReadOnlyList<int> RefreshChoices = [2, 30, 60];
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -44,7 +44,7 @@ public sealed record AppSettings
     /// <summary>The page last open, by index.</summary>
     public int Page { get; init; }
 
-    public int RefreshSeconds { get; init; } = 2;
+    public int RefreshSeconds { get; init; } = 60;
 
     public SortColumn SortBy { get; init; } = SortColumn.Uptime;
 

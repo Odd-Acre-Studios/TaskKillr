@@ -124,10 +124,43 @@ public sealed class WindowTests
         ui.ViewModel.SelectedPage = ui.ViewModel.Settings;
         ui.Settle();
         ui.Named<TextBox>("Programs").Text = "node, python";
-        ui.Named<ComboBox>("Refresh").SelectedItem = 5;
+        ui.Named<ComboBox>("Refresh").SelectedItem = 30;
         ui.Settle();
         ui.Settings.Stored.ExtraPrograms.Should().Equal("node", "python");
-        ui.Settings.Stored.RefreshSeconds.Should().Be(5);
+        ui.Settings.Stored.RefreshSeconds.Should().Be(30);
+    });
+
+    [Fact]
+    public Task TheListRefreshesEveryMinuteAndAtOnceWhenLookedAt() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        using var stop = new CancellationTokenSource();
+        int before = ui.Machine.Reads;
+        Task running = ui.ViewModel.RunAsync(() => true, stop.Token);
+        Reads(1, "at the start");
+        Pass(2);
+        Reads(2, "processor use needs a second reading");
+        Pass(59);
+        Reads(2, "a minute isn't up");
+        Pass(1);
+        Reads(3, "a minute is up");
+        ui.ViewModel.RefreshNow();
+        Reads(4, "the window was focused");
+        ui.ViewModel.Settings.RefreshSeconds = 2;
+        Reads(5, "a new pace starts at once");
+        Pass(2);
+        Reads(6, "the new pace");
+        stop.Cancel();
+        ui.Until(() => running.IsCompleted);
+
+        void Pass(int seconds) => ui.Time.Advance(TimeSpan.FromSeconds(seconds));
+
+        void Reads(int count, string why)
+        {
+            for (int i = 0; i < 20; i++)
+                ui.Settle();
+            (ui.Machine.Reads - before).Should().Be(count, why);
+        }
     });
 
     [Fact]

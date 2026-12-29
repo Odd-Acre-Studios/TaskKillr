@@ -129,10 +129,15 @@ internal sealed class FakeMachine : IProcessSource, IProcessKiller, IHeldFilesRe
 
     public IReadOnlyList<int> Ids => [.. Read().Select(p => p.Id)];
 
+    public int Reads { get; private set; }
+
     public IReadOnlyList<ProcessRecord> Read()
     {
         lock (_running)
+        {
+            Reads++;
             return [.. _running];
+        }
     }
 
     public IReadOnlyDictionary<ProcessKey, KillResult> Kill(IReadOnlyList<ProcessKey> processes)

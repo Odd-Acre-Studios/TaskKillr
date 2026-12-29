@@ -14,6 +14,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly AppHost _host;
     private readonly ProcessPageViewModel[] _lists;
     private bool _reading;
+    private CancellationTokenSource _pause = new();
 
     public MainWindowViewModel(AppHost host)
     {
@@ -29,7 +30,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             List(Engine.Global, "Global", "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M3 12 H21 M12 3 C7.5 8 7.5 16 12 21 C16.5 16 16.5 8 12 3",
                 "Shared tools (dotnet, compilers, Java) that nothing ties to one engine."),
         ];
-        Settings = new SettingsPageViewModel(host);
+        Settings = new SettingsPageViewModel(host, RefreshNow);
         Pages = [.. _lists, Settings];
         SelectedPage = Pages[Math.Clamp(host.Settings.Page, 0, Pages.Count - 1)];
         host.Updates.StateChanged += state => Banner = UpdateBanner.From(state);
@@ -65,22 +66,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _host.UpdateSettings(s => s with { Page = Pages.ToList().IndexOf(value) });
     }
 
+    /// <summary>How soon the second reading follows the first: processor use is measured between two.</summary>
+    public static readonly TimeSpan SecondReading = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Ends the current wait: the window was just opened or focused, or the pace changed. The list can be a minute old
+    /// by then, and whoever is looking at it wants it as it is now.
+    /// </summary>
+    public void RefreshNow() => _pause.Cancel();
+
     /// <summary>Reads the processes at the chosen pace for as long as the app runs.</summary>
     /// <param name="wanted">Whether anyone can see the result.</param>
     public async Task RunAsync(Func<bool> wanted, CancellationToken cancellationToken)
     {
-        try
+        int readings = 0;
+        while (!cancellationToken.IsCancellationRequested)
         {
-            while (!cancellationToken.IsCancellationRequested)
+            // Made before reading, so asking for a refresh during one isn't missed.
+            using var pause = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _pause = pause;
+            if (wanted())
             {
-                if (wanted())
-                    await RefreshAsync();
-                await Task.Delay(TimeSpan.FromSeconds(_host.Settings.RefreshSeconds), _host.Time, cancellationToken);
+                await RefreshAsync();
+                readings++;
             }
-        }
-        catch (OperationCanceledException)
-        {
-            // Closing.
+            TimeSpan wait = readings == 1 ? SecondReading : TimeSpan.FromSeconds(_host.Settings.RefreshSeconds);
+            await Task.Delay(wait, _host.Time, pause.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            _pause = new CancellationTokenSource();
         }
     }
 
