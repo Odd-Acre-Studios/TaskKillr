@@ -42,8 +42,8 @@ public sealed record AppSettings
     /// <summary>Where the window was, on which monitor, and whether it was maximized.</summary>
     public WindowPlacement? Window { get; init; }
 
-    /// <summary>The page last open, by index.</summary>
-    public int Page { get; init; }
+    /// <summary>The page last open, by its title, so it survives pages being added or moved.</summary>
+    public string? OpenPage { get; init; }
 
     public int RefreshSeconds { get; init; } = 60;
 
@@ -77,7 +77,6 @@ public sealed record AppSettings
         return read with
         {
             Window = WindowPlacementRules.Normalize(read.Window),
-            Page = Math.Clamp(read.Page, 0, 5),
             RefreshSeconds = RefreshChoices.Contains(read.RefreshSeconds) ? read.RefreshSeconds : Default.RefreshSeconds,
             SortBy = Enum.IsDefined(read.SortBy) ? read.SortBy : Default.SortBy,
             ProjectFolders = read.ProjectFolders ?? [],

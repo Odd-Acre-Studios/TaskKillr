@@ -21,20 +21,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _host = host;
         _lists =
         [
-            List(Engine.Unreal, "Unreal", "M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z M9 8.5 V13.5 A3 3 0 0 0 15 13.5 V8.5",
-                "The editor, its commandlets, shader compilers, build tools and servers."),
-            List(Engine.Unity, "Unity", "M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z M4 7.5 L12 12 L20 7.5 M12 12 V21",
-                "The editor, its import workers, shader compilers, script builds and batch runs."),
-            List(Engine.Godot, "Godot", "M5 8 L8 4 L10 6 H14 L16 4 L19 8 V16 A3 3 0 0 1 16 19 H8 A3 3 0 0 1 5 16 Z M9 11 V13 M15 11 V13",
-                "The editor, headless runs, and games started from it."),
-            List(Engine.DotNet, ".NET", "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M13.5 5 L10.5 19",
-                "dotnet, builds, tests and your own apps, when no game engine started them."),
             List(Engine.Global, "Global", "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M3 12 H21 M12 3 C7.5 8 7.5 16 12 21 C16.5 16 16.5 8 12 3",
                 "Other tools (native compilers, Java) that nothing ties to one engine."),
+            List(Engine.DotNet, ".NET", "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M13.5 5 L10.5 19",
+                "dotnet, builds, tests and your own apps, when no game engine started them."),
+            List(Engine.Unity, "Unity", "M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z M4 7.5 L12 12 L20 7.5 M12 12 V21",
+                "The editor, its import workers, shader compilers, script builds and batch runs."),
+            List(Engine.Unreal, "Unreal", "M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z M9 8.5 V13.5 A3 3 0 0 0 15 13.5 V8.5",
+                "The editor, its commandlets, shader compilers, build tools and servers."),
+            List(Engine.Godot, "Godot", "M5 8 L8 4 L10 6 H14 L16 4 L19 8 V16 A3 3 0 0 1 16 19 H8 A3 3 0 0 1 5 16 Z M9 11 V13 M15 11 V13",
+                "The editor, headless runs, and games started from it."),
         ];
         Settings = new SettingsPageViewModel(host, RefreshNow);
+        _lists[0].HasDivider = true;
         Pages = [.. _lists, Settings];
-        SelectedPage = Pages[Math.Clamp(host.Settings.Page, 0, Pages.Count - 1)];
+        SelectedPage = Pages.FirstOrDefault(p => p.Title == host.Settings.OpenPage) ?? Pages[0];
         host.Updates.StateChanged += state => Banner = UpdateBanner.From(state);
 
         ProcessPageViewModel List(Engine engine, string title, string glyph, string about) => new(host, engine, title, glyph, about, KillAsync,
@@ -81,7 +82,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         // The rail reports no selection while it is being built.
         if (value is not null)
-            _host.UpdateSettings(s => s with { Page = Pages.ToList().IndexOf(value) });
+            _host.UpdateSettings(s => s with { OpenPage = value.Title });
     }
 
     /// <summary>How soon the second reading follows the first: processor use is measured between two.</summary>

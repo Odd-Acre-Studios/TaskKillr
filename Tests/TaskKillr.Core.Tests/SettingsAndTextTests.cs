@@ -11,7 +11,7 @@ public sealed class SettingsAndTextTests
     {
         AppSettings settings = new()
         {
-            Window = new WindowPlacement(-1700, 100, 1200, 800, Maximized: true), Page = 2, RefreshSeconds = 30, SortBy = SortColumn.Memory,
+            Window = new WindowPlacement(-1700, 100, 1200, 800, Maximized: true), OpenPage = "Unity", RefreshSeconds = 30, SortBy = SortColumn.Memory,
             SortDescending = false, ShowGames = false, ProjectFolders = [@"D:\Builds"], ExtraPrograms = ["node", "python"],
         };
         AppSettings.FromJson(settings.ToJson()).Should().BeEquivalentTo(settings);
@@ -22,9 +22,9 @@ public sealed class SettingsAndTextTests
     [InlineData("[]")]
     [InlineData("null")]
     [InlineData("""{"sortBy":"Nonsense"}""")]
-    [InlineData("""{"page":70,"refreshSeconds":0,"projectFolders":null,"window":{"x":1,"y":2,"width":0,"height":700}}""", 5)]
-    public void UnusableSettingsBecomeTheDefaults(string json, int page = 0) =>
-        AppSettings.FromJson(json).Should().BeEquivalentTo(AppSettings.Default with { Page = page });
+    [InlineData("""{"page":70,"refreshSeconds":0,"projectFolders":null,"window":{"x":1,"y":2,"width":0,"height":700}}""")]
+    public void UnusableSettingsBecomeTheDefaults(string json) =>
+        AppSettings.FromJson(json).Should().BeEquivalentTo(AppSettings.Default);
 
     [Theory]
     [InlineData(5, "5s")]

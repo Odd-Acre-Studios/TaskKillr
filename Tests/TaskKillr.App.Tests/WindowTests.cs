@@ -151,6 +151,21 @@ public sealed class WindowTests
     });
 
     [Fact]
+    public Task TheRailStartsWithGlobalAndEndsWithSettingsAtTheFoot() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy(), new MemorySettings());
+        ui.ViewModel.Pages.Select(p => p.Title).Should().Equal("Global", ".NET", "Unity", "Unreal", "Godot", "Settings");
+        ui.ViewModel.SelectedPage.Title.Should().Be("Global", "nothing was open before");
+        var rail = ui.Named<ListBox>("Rail");
+        double[] tops = [.. ui.ViewModel.Pages.Select(p => rail.ContainerFromItem(p)!.Bounds.Top)];
+        tops.Should().BeInAscendingOrder();
+        (tops[1] - tops[0]).Should().BeGreaterThan(tops[2] - tops[1], "a line sets Global apart");
+        rail.ContainerFromItem(ui.ViewModel.Settings)!.Bounds.Bottom.Should().BeGreaterThan(rail.Bounds.Height - 10);
+        ui.Click(rail.ContainerFromItem(ui.ViewModel.Settings)!);
+        ui.Settings.Stored.OpenPage.Should().Be("Settings");
+    });
+
+    [Fact]
     public Task TheWindowComesBackWhereItWas() => TestApp.Run(() =>
     {
         var settings = new MemorySettings();

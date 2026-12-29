@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TaskKillr.App.ViewModels;
@@ -9,6 +10,12 @@ public abstract partial class PageViewModel(string title, string glyph) : Observ
 
     /// <summary>The rail icon's path, on a 24 by 24 grid.</summary>
     public string Glyph { get; } = glyph;
+
+    /// <summary>A line under it in the rail, setting it apart from the pages below.</summary>
+    public bool HasDivider { get; set; }
+
+    /// <summary>Settings sits at the foot of the rail, away from the lists.</summary>
+    public Dock Side => this is SettingsPageViewModel ? Dock.Bottom : Dock.Top;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CountText))]

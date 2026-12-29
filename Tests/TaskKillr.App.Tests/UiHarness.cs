@@ -32,7 +32,7 @@ internal sealed class UiHarness : IDisposable
     public UiHarness(FakeMachine machine, MemorySettings? settings = null)
     {
         Machine = machine;
-        Settings = settings ?? new MemorySettings();
+        Settings = settings ?? new MemorySettings { Stored = AppSettings.Default with { OpenPage = "Unreal" } };
         Time = new FakeTimeProvider(FakeMachine.Now);
         Host = new AppHost(machine, machine, machine, new NoGames(), machine, Settings, new NoLog(), Updater, Time, devCopy: false);
         ViewModel = new MainWindowViewModel(Host);
