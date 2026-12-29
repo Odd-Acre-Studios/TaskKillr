@@ -93,6 +93,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public void RefreshNow() => _pause.Cancel();
 
+    /// <summary>The Refresh button and F5: every list, now.</summary>
+    [RelayCommand]
+    private void Refresh() => RefreshNow();
+
+    /// <summary>When the lists were last read, so a refresh that changes nothing still shows it happened.</summary>
+    [ObservableProperty] public partial string LastRead { get; private set; } = "";
+
     /// <summary>Reads the processes at the chosen pace for as long as the app runs.</summary>
     /// <param name="wanted">Whether anyone can see the result.</param>
     public async Task RunAsync(Func<bool> wanted, CancellationToken cancellationToken)
@@ -127,6 +134,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 _host.Tracker.Track(_host.Source.Read(), options, Stopwatch.GetElapsedTime(0).Ticks));
             foreach (ProcessPageViewModel page in _lists)
                 page.Show(tracked);
+            LastRead = $"Updated {_host.Time.GetLocalNow():T}";
         }
         catch (InvalidOperationException error)
         {

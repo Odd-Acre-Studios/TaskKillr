@@ -8,6 +8,9 @@
         Icon="avares://TaskKillr/Assets/icon.ico"
         Width="1420" Height="760" MinWidth="1300" MinHeight="520"
         WindowStartupLocation="CenterScreen">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
+    </Window.KeyBindings>
     <Window.DataTemplates>
         <DataTemplate x:DataType="vm:ProcessPageViewModel"><v:ProcessPageView /></DataTemplate>
         <DataTemplate x:DataType="vm:SettingsPageViewModel"><v:SettingsPageView /></DataTemplate>

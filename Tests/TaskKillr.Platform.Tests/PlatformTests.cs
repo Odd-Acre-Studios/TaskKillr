@@ -158,6 +158,35 @@ public sealed class PlatformTests : IDisposable
     }
 
     [Fact]
+    public void ARunnersJobIsTheFirstOneRecordedAfterItsWorkerStarted()
+    {
+        DateTime started = new(2026, 1, 2, 12, 0, 0, DateTimeKind.Utc);
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, ".runner"), """{"workFolder":"jobs"}""");
+        var worker = new ProcessRecord(new ProcessKey(5, started.ToFileTimeUtc()), 1, "Runner.Worker.exe") { Path = Path.Combine(_folder, "bin", "Runner.Worker.exe") };
+        var finder = new ProjectFinder();
+
+        Record("earlier", -60);
+        finder.JobProject(worker).Should().BeNull("its own job isn't recorded yet, and the last one's is not it");
+        Record("later", 90);
+        Record("burrow", 2);
+        finder.JobProject(worker).Should().Be("burrow");
+        finder.JobProject(worker with { Path = null }).Should().Be("burrow", "it's remembered");
+
+        void Record(string repository, int seconds)
+        {
+            string file = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "jobs", "_PipelineMapping", "someone", repository)).FullName, "PipelineFolder.json");
+            File.WriteAllText(file, "{}");
+            File.SetLastWriteTimeUtc(file, started.AddSeconds(seconds));
+        }
+    }
+
+    [Fact]
+    public void AnotherAccountsProgramStillHasAPath() =>
+        _reader.Read().First(p => p.Name.Equals("services.exe", StringComparison.OrdinalIgnoreCase)).Path
+            .Should().BeEquivalentTo(Path.Combine(Environment.SystemDirectory, "services.exe"));
+
+    [Fact]
     public void SettingsSurviveARestart()
     {
         string path = Path.Combine(_folder, "new", "settings.json");

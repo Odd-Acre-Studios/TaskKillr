@@ -48,6 +48,9 @@ public interface IProjectFinder
 
     /// <summary>Where a process was started from, best clue first. Only asked about processes that are listed, and what started them.</summary>
     IReadOnlyList<string> StartFolders(ProcessKey process);
+
+    /// <summary>The repository a GitHub Actions runner's worker is running a job for, or null.</summary>
+    string? JobProject(ProcessRecord worker);
 }
 
 /// <param name="Files">Open files first, then loaded libraries; Windows' own are left out.</param>

@@ -11,6 +11,7 @@ namespace TaskKillr.Platform;
 public sealed unsafe class ProcessReader : IProcessSource, IDisposable
 {
     private const int SystemProcessInformation = 5;
+    private const int SystemProcessIdInformation = 88;
     private const int ProcessCommandLineInformation = 60;
 
     private readonly Lock _gate = new();
@@ -104,7 +105,7 @@ public sealed unsafe class ProcessReader : IProcessSource, IDisposable
     {
         using SafeProcessHandle process = Native.OpenProcess(Native.QueryLimited, false, key.Id);
         if (process.IsInvalid || !Native.GetProcessTimes(process, out long created, out _, out _, out _) || created != key.Started)
-            return (null, null);
+            return (ProtectedPath(key.Id), null);
 
         string? path = null;
         char* name = stackalloc char[2048];
@@ -125,6 +126,45 @@ public sealed unsafe class ProcessReader : IProcessSource, IDisposable
             }
         }
         return (path, line);
+    }
+
+    // Windows tells anyone where a program is, even one run by another account that can't be opened.
+    private static string? ProtectedPath(int id)
+    {
+        char* name = stackalloc char[2048];
+        var query = new ImageName { Id = id, MaximumLength = 2048 * sizeof(char), Name = name };
+        if (Native.NtQuerySystemInformation(SystemProcessIdInformation, &query, sizeof(ImageName), out _) != 0)
+            return null;
+        // \Device\HarddiskVolume3\... rather than C:\...
+        string path = new(name, 0, query.Length / sizeof(char));
+        foreach ((string device, string drive) in Drives.Value)
+        {
+            if (path.StartsWith(device, StringComparison.OrdinalIgnoreCase))
+                return drive + path[device.Length..];
+        }
+        return null;
+    }
+
+    private static readonly Lazy<IReadOnlyList<(string Device, string Drive)>> Drives = new(() =>
+    {
+        var found = new List<(string, string)>();
+        char* target = stackalloc char[512];
+        for (char letter = 'A'; letter <= 'Z'; letter++)
+        {
+            if (Native.QueryDosDevice($"{letter}:", target, 512) != 0)
+                found.Add((new string(target) + "\\", $"{letter}:\\"));
+        }
+        return found;
+    });
+
+    // SYSTEM_PROCESS_ID_INFORMATION on 64-bit Windows.
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    private struct ImageName
+    {
+        [FieldOffset(0)] public nint Id;
+        [FieldOffset(8)] public ushort Length;
+        [FieldOffset(10)] public ushort MaximumLength;
+        [FieldOffset(16)] public char* Name;
     }
 
     public void Dispose() => _gpu.Dispose();

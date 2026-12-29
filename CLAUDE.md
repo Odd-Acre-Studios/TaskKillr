@@ -27,7 +27,8 @@ Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png
   (Unreal's crash reporter: `-MONITOR=<pid>`), else its parent. Services (zenserver, build servers) and open editors never count.
 - **A process's project** comes from command lines, then from where it was launched (`ProjectFinder`), which outlives its parent.
   Only its working directory and `PWD` are read, and only for listed processes and what started them: opening every process that way
-  can upset games' anti-cheat.
+  can upset games' anti-cheat. Jobs of a GitHub Actions runner service can't be read that way; the runner's own job records name
+  their repository. Never read its credential files.
 - **Kills have no confirmation**, so rows must not move under the pointer (`ProcessPageViewModel.HoldOrder`).
 - **The app never elevates itself.** When Windows refuses, `ProcessKiller` elevates the system's own `taskkill.exe`. Don't replace
   it with an elevated copy of this app: the install folder is writable by the user.

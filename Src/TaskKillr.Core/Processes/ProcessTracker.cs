@@ -45,12 +45,16 @@ public sealed class ProcessTracker(IGameFinder games, IProjectFinder projects, i
             _known.TryGetValue(process.Key, out Memory? memory);
             ProcessRecord? parent = tree.Parent(process);
             string? parentName = parent?.Name ?? memory?.Parent;
-            string? project = NamedProject(process) ?? memory?.Project ?? StartProject(process);
+            string? project = NamedProject(process) ?? memory?.Project;
+            ProcessRecord? job = Lineage(process).FirstOrDefault(p => EngineRules.IsJobWorker(p.Name));
+            project ??= (job is null ? null : projects.JobProject(job)) ?? StartProject(process);
             known[process.Key] = new Memory(identity, parentName, project);
 
             string startedBy = parentName is null
                 ? $"a program that has ended ({process.ParentId})"
                 : parent is null ? $"{parentName} ({process.ParentId}), which has ended" : $"{parentName} ({process.ParentId})";
+            if (job is not null)
+                startedBy += ", in a GitHub Actions job";
             bool orphaned = identity.Role is ProcessRole.Worker or ProcessRole.Headless && tree.Owner(process) is null;
             double cpu = elapsed > 0 && _cpu.TryGetValue(process.Key, out TimeSpan last)
                 ? Math.Clamp((process.CpuTime - last).Ticks / elapsed / processors * 100, 0, 100)

@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -206,6 +207,11 @@ public sealed class WindowTests
         Reads(5, "a new pace starts at once");
         Pass(2);
         Reads(6, "the new pace");
+        ui.Click(ui.Named<Button>("RefreshButton"));
+        Reads(7, "the Refresh button");
+        ui.Until(() => ui.ViewModel.LastRead == $"Updated {ui.Time.GetLocalNow():T}");
+        ui.Window.KeyPress(Key.F5, RawInputModifiers.None, PhysicalKey.F5, null);
+        Reads(8, "F5");
         stop.Cancel();
         ui.Until(() => running.IsCompleted);
 

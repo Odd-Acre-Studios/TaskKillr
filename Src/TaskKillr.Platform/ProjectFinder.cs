@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Runtime.InteropServices;
+using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
 using TaskKillr.Core.Processes;
 
@@ -17,6 +17,52 @@ public sealed unsafe class ProjectFinder : IProjectFinder
     private const int MaxEnvironment = 1024 * 1024;
 
     private readonly ConcurrentDictionary<string, string?> _names = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly ConcurrentDictionary<ProcessKey, string> _jobs = new();
+
+    /// <remarks>
+    /// A runner service has its own account, so its jobs' command lines and folders can't be read. But as each job starts,
+    /// the runner writes _work/_PipelineMapping/owner/repository/PipelineFolder.json, and it runs one job at a time: the
+    /// first one written after the worker started is that worker's. Nothing else of the runner's is read but its work folder.
+    /// </remarks>
+    public string? JobProject(ProcessRecord worker)
+    {
+        if (_jobs.TryGetValue(worker.Key, out string? known))
+            return known;
+        try
+        {
+            // The program is in the runner's bin folder, or bin.<version> once it has updated itself.
+            if (Path.GetDirectoryName(Path.GetDirectoryName(worker.Path)) is not { Length: > 0 } runner)
+                return null;
+            var mappings = new DirectoryInfo(Path.Combine(runner, WorkFolder(runner), "_PipelineMapping"));
+            if (!mappings.Exists)
+                return null;
+            FileInfo? job = mappings.EnumerateFiles("PipelineFolder.json", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2 })
+                .Where(f => f.LastWriteTimeUtc >= worker.Key.StartedUtc).MinBy(f => f.LastWriteTimeUtc);
+            if (job?.Directory?.Name is not { } repository)
+                return null; // not written yet: ask again next time
+            return _jobs[worker.Key] = repository;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static string WorkFolder(string runner)
+    {
+        try
+        {
+            using JsonDocument settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(runner, ".runner")));
+            if (settings.RootElement.TryGetProperty("workFolder", out JsonElement folder) && folder.GetString() is { Length: > 0 } name)
+                return name;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            // The usual name, then.
+        }
+        return "_work";
+    }
 
     public string? ProjectAt(string folder) => _names.GetOrAdd(Windows(folder), Name);
 

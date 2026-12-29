@@ -7,6 +7,7 @@ A small Windows app for finding and killing stuck game and .NET development proc
   own apps run from a repository, when no engine started them. Other shared tools are under **Global**.
 - The **project** each one was started for, so you know which agent to ask. It still works after whatever started it has ended.
   Pills above each list filter it by project.
+  Jobs on a self-hosted GitHub Actions runner are named by their repository, though they run under another account.
 - CPU, memory, GPU memory, handles, threads, ports and uptime for each process. Select one to see its command line, what started
   it, and the files it has open.
 - An **Orphaned** pill for processes still running after what they depended on has ended, counted in the side rail.

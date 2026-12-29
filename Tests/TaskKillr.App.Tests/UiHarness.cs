@@ -150,6 +150,8 @@ internal sealed class FakeMachine : IProcessSource, IProcessKiller, IHeldFilesRe
 
     public IReadOnlyList<string> StartFolders(ProcessKey process) => process.Id == 13 ? [@"E:\Games\Burrow"] : [];
 
+    public string? JobProject(ProcessRecord worker) => null;
+
     public bool KillElevated(IReadOnlyList<ProcessKey> processes) => throw new InvalidOperationException("Nothing here needs elevation.");
 
     public IReadOnlyList<ProcessKey> StillRunning(IReadOnlyList<ProcessKey> processes, TimeSpan wait) => [];

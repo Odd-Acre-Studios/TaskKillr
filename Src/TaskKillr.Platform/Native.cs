@@ -19,6 +19,9 @@ internal static unsafe class Native
     [DllImport("ntdll.dll")]
     public static extern uint NtQuerySystemInformation(int kind, void* buffer, int length, out int needed);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    public static extern uint QueryDosDevice(string drive, char* target, int length);
+
     [DllImport("ntdll.dll")]
     public static extern uint NtQueryInformationProcess(SafeProcessHandle process, int kind, void* buffer, int length, out int needed);
 

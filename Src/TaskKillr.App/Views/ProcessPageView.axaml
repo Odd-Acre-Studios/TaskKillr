@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:TaskKillr.App.ViewModels"
+             xmlns:v="using:TaskKillr.App.Views"
              xmlns:s="using:TaskKillr.Core.Settings"
              x:Class="TaskKillr.App.Views.ProcessPageView"
              x:DataType="vm:ProcessPageViewModel">
@@ -8,6 +9,12 @@
         <StackPanel Spacing="4" Margin="0,0,0,10">
             <TextBlock Text="{Binding Title}" Classes="title" />
             <TextBlock Text="{Binding About}" Classes="quiet" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    DataContext="{Binding $parent[v:MainWindow].DataContext}" x:DataType="vm:MainWindowViewModel">
+            <TextBlock Classes="quiet" Text="{Binding LastRead}" VerticalAlignment="Center" />
+            <Button x:Name="RefreshButton" Content="Refresh" Command="{Binding RefreshCommand}" ToolTip.Tip="Read every list again now (F5)" />
         </StackPanel>
 
         <!-- One row at a fixed height, pills or not, so the list below never shifts. -->
@@ -150,7 +157,7 @@
                                 <TextBlock Grid.Column="5" Classes="number" Text="{Binding GpuMemory}" />
                                 <TextBlock Grid.Column="6" Classes="number" Text="{Binding Handles}" />
                                 <TextBlock Grid.Column="7" Classes="number" Text="{Binding Threads}" />
-                                <TextBlock Grid.Column="8" Classes="number" Text="{Binding Ports}" ToolTip.Tip="{Binding AllPorts}" />
+                                <TextBlock Grid.Column="8" Classes="number" Margin="12,0,0,0" Text="{Binding Ports}" ToolTip.Tip="{Binding AllPorts}" />
                                 <TextBlock Grid.Column="9" Classes="number" Text="{Binding Uptime}" />
                                 <Button Grid.Column="10" Classes="small kill" Content="Kill" Click="KillClicked" IsEnabled="{Binding CanKill}"
                                         HorizontalAlignment="Right" ToolTip.Tip="Kill it and what it started. No questions asked." />

@@ -52,6 +52,9 @@ public static partial class EngineRules
         "dotnet", "MSBuild", "VBCSCompiler", "csc", "testhost", "vstest.console",
     };
 
+    // Every Avalonia build leaves one behind on purpose; it ends by itself.
+    private const string BuildTelemetry = "Avalonia.BuildServices.Collector";
+
     // Programs with a life of their own. An editor may have opened one, but it isn't part of the editor: it gets no
     // page from its parent, and killing the editor leaves it running.
     private static readonly HashSet<string> StandAlone = new(StringComparer.OrdinalIgnoreCase)
@@ -69,6 +72,9 @@ public static partial class EngineRules
 
     /// <summary>Any copy of TaskKillr: killing it from itself, or from another copy, helps nobody.</summary>
     public static bool IsThisApp(string name) => BaseName(name).Equals("TaskKillr", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Runs one job for a self-hosted GitHub Actions runner, and ends with it.</summary>
+    public static bool IsJobWorker(string name) => BaseName(name).Equals("Runner.Worker", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsPlumbing(string name) => Plumbing.Contains(BaseName(name));
 
@@ -128,7 +134,7 @@ public static partial class EngineRules
     {
         ProcessRole role = ToolRole(BaseName(process.Name), process.CommandLine ?? "");
         string name = BaseName(process.Name);
-        string what = role == ProcessRole.Service ? "Build server"
+        string what = Has(process.CommandLine ?? "", BuildTelemetry) ? "Avalonia build telemetry" : role == ProcessRole.Service ? "Build server"
             : name.Equals("dotnet", StringComparison.OrdinalIgnoreCase) ? DotNetCommand(process.CommandLine)
             : name.Equals("WerFault", StringComparison.OrdinalIgnoreCase) ? "Crash report" : "Tool";
         return new Identity(DotNetTools.Contains(name) ? Engine.DotNet : Engine.Global, role, what);
@@ -237,7 +243,7 @@ public static partial class EngineRules
     // Build servers stay up on purpose, for the next build.
     private static ProcessRole ToolRole(string name, string line) =>
         name.Equals("VBCSCompiler", StringComparison.OrdinalIgnoreCase) || name.Equals("mspdbsrv", StringComparison.OrdinalIgnoreCase)
-        || Has(line, "VBCSCompiler") || Has(line, "GradleDaemon") || Has(line, "nodeReuse:true") || Has(line, "/nodemode:")
+        || Has(line, "VBCSCompiler") || Has(line, BuildTelemetry) || Has(line, "GradleDaemon") || Has(line, "nodeReuse:true") || Has(line, "/nodemode:")
         || (name.Equals("adb", StringComparison.OrdinalIgnoreCase) && Has(line, "fork-server"))
             ? ProcessRole.Service
             : ProcessRole.Worker;

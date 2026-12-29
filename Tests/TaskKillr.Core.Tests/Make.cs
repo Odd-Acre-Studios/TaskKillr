@@ -21,6 +21,8 @@ internal sealed class FakeProjects : IProjectFinder
 
     public IReadOnlyList<string> StartFolders(ProcessKey process) =>
         process.Id == LaunchedFromBurrow ? [@"E:\Engine\Binaries\Win64", "E:/work/burrow-repo/Tools"] : [];
+
+    public string? JobProject(ProcessRecord worker) => "job-repo";
 }
 
 internal sealed class NoGames : IGameFinder

@@ -34,6 +34,23 @@ public sealed class ProcessTrackerTests
             [FakeProjects.LaunchedFromBurrow].Project.Should().Be("starfall-repo");
 
     [Fact]
+    public void ARunnersJobIsNamedByItsRepositoryThoughNothingElseCanBeRead()
+    {
+        TrackedProcess unity = Track(
+            Make.Process(1, "Runner.Listener.exe"), Make.Process(2, "Runner.Worker.exe", parent: 1, started: 1),
+            Make.Process(3, "pwsh.exe", parent: 2, started: 2), Make.Process(4, "Unity.exe", parent: 3, started: 3)).Values.Single();
+        (unity.Project, unity.StartedBy).Should().Be(("job-repo", "pwsh.exe (3), in a GitHub Actions job"));
+    }
+
+    [Fact]
+    public void AvaloniasBuildTelemetryIsNoOrphan()
+    {
+        TrackedProcess found = Track(Make.Process(1, "dotnet.exe", parent: 50,
+            line: @"""C:\dotnet\dotnet.exe"" exec --runtimeconfig ""C:\packages\runtimeconfig.json"" ""C:\packages\Avalonia.BuildServices.Collector.dll""")).Values.Single();
+        (found.Orphaned, found.Identity.What).Should().Be((false, "Avalonia build telemetry"));
+    }
+
+    [Fact]
     public void ASharedToolNothingClaimsIsGlobal() =>
         Track(Make.Process(1, "pwsh.exe"), Make.Process(2, "adb.exe", parent: 1)).Should().ContainSingle()
             .Which.Value.Engine.Should().Be(Engine.Global);
