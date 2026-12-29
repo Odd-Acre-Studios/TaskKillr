@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TaskKillr.App.ViewModels"
+             x:Class="TaskKillr.App.Views.SettingsPageView"
+             x:DataType="vm:SettingsPageViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="24,20,24,24" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Classes="title" Margin="0,0,0,2" />
+
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <TextBlock Classes="heading" Text="List" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Refresh the list" VerticalAlignment="Center" />
+                        <ComboBox x:Name="Refresh" Grid.Column="1" Width="190" ItemsSource="{Binding RefreshChoices}" SelectedItem="{Binding RefreshSeconds}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding Converter={x:Static vm:Is.Seconds}}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="2" Margin="0,0,20,0">
+                            <TextBlock Text="Show running games" />
+                            <TextBlock Classes="quiet" FontSize="12" Text="Games started from an editor or from a project's folder. Installed ones (Steam, Epic) are never listed." />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="Games" Grid.Column="1" IsChecked="{Binding ShowGames}" OnContent="" OffContent="" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <TextBlock Classes="heading" Text="What to look for" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Folders with your exported games" />
+                        <TextBlock Classes="quiet" FontSize="12" Text="One per line. Only needed for builds kept outside their project; those inside one are found by themselves." />
+                        <TextBox x:Name="Folders" Text="{Binding ProjectFolders}" AcceptsReturn="True" MinHeight="72" Classes="mono" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="More programs for the Global page" />
+                        <TextBlock Classes="quiet" FontSize="12" Text="Names separated by commas, such as node, python. The usual build tools are always included." />
+                        <TextBox x:Name="Programs" Text="{Binding ExtraPrograms}" Classes="mono" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="heading" Text="{Binding VersionText}" />
+                    <TextBlock x:Name="UpdateText" Classes="quiet" Text="{Binding Update.Text}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Check for updates" IsEnabled="{Binding Update.CanCheck}" Command="{Binding CheckForUpdatesCommand}" />
+                        <Button Content="Restart and install" IsVisible="{Binding Update.CanInstall}" Command="{Binding InstallUpdateCommand}" />
+                        <Button Content="Open the log folder" IsVisible="{Binding CanOpenLogs}" Command="{Binding OpenLogsCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- A program's window in the crosshairs. Scripts/gen-icons.sh makes the app's icons from this. -->
+  <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" fill="#2563EB"/>
+  <circle cx="512" cy="512" r="318" fill="none" stroke="#FFFFFF" stroke-width="72"/>
+  <rect x="476" y="84" width="72" height="196" rx="36" ry="36" fill="#FFFFFF"/>
+  <rect x="476" y="744" width="72" height="196" rx="36" ry="36" fill="#FFFFFF"/>
+  <rect x="84" y="476" width="196" height="72" rx="36" ry="36" fill="#FFFFFF"/>
+  <rect x="744" y="476" width="196" height="72" rx="36" ry="36" fill="#FFFFFF"/>
+  <rect x="372" y="392" width="280" height="240" rx="44" ry="44" fill="#FFFFFF"/>
+  <rect x="416" y="478" width="192" height="110" rx="16" ry="16" fill="#111214"/>
+</svg>

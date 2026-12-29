@@ -1,0 +1,40 @@
+# TaskKillr
+
+Windows app (.NET 10, Avalonia 12, CommunityToolkit.Mvvm) that lists game engine processes and kills stuck ones. See `README.md`
+for what it does.
+
+## This repository is public
+
+No secrets, real hosts, user folders, emails or machine details, in code, tests, docs or comments. `.gitleaks.toml` enforces it
+in the pre-commit hook and in CI. The update address is stamped in by `release.yml`; don't write it in the source.
+
+## Layout
+
+```
+Src/TaskKillr.Core/       Pure logic: engine rules, orphans, what a kill covers, settings, update states.
+Src/TaskKillr.Platform/   Win32: reading and killing processes, open files, settings file, log, Velopack.
+Src/TaskKillr.App/        Views, view models, styles (App.axaml).
+Tests/                    One project per layer. Platform tests use real Windows but only processes they start.
+Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png and .ico.
+```
+
+## Rules worth knowing
+
+- **A process is its id and its start time** (`ProcessKey`). Windows reuses ids, so never kill or match parents by id alone.
+- **Engine recognition is all in `EngineRules`.** Only shared tools are judged by command line: agents and shells mention engines
+  without being part of one.
+- **Orphaned** means a worker or windowless editor whose owner is gone. The owner is the process it names on its command line
+  (Unreal's crash reporter: `-MONITOR=<pid>`), else its parent. Services (zenserver, build servers) and open editors never count.
+- **Kills have no confirmation**, so rows must not move under the pointer (`ProcessPageViewModel.HoldOrder`).
+- **The app never elevates itself.** When Windows refuses, `ProcessKiller` elevates the system's own `taskkill.exe`. Don't replace
+  it with an elevated copy of this app: the install folder is writable by the user.
+- **Command lines are never logged**, and secrets in them are hidden when copied.
+- Dev copies keep their own data in `%APPDATA%\TaskKillr\Dev` and run beside the installed app.
+
+## Commands
+
+```bash
+dotnet test --solution TaskKillr.slnx
+TASKKILLR_SHOTS=<folder> dotnet test --project Tests/TaskKillr.App.Tests    # also draws the pages to PNGs
+./Scripts/bump-version.sh [Major|Minor|Patch]                                # pushing a new version to main releases it
+```

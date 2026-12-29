@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TaskKillr.App.ViewModels"
+             xmlns:s="using:TaskKillr.Core.Settings"
+             x:Class="TaskKillr.App.Views.ProcessPageView"
+             x:DataType="vm:ProcessPageViewModel">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="24,20,24,16">
+        <StackPanel Spacing="4" Margin="0,0,0,16">
+            <TextBlock Text="{Binding Title}" Classes="title" />
+            <TextBlock Text="{Binding About}" Classes="quiet" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Classes="well" ClipToBounds="True">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,58,54,74,76,74,70,108,72,62" Margin="14,8,14,4">
+                    <Button Grid.Column="0" Classes="column" HorizontalAlignment="Left" ToolTip.Tip="The program's name, what it is, and the project it's working on"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Name}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="PROCESS" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Name}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Process id"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Id}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="PID" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Id}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Share of the whole processor"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Cpu}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="CPU" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Cpu}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Memory only this process uses"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Memory}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="MEMORY" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Memory}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="4" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Dedicated graphics memory"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.GpuMemory}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="GPU MEM" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.GpuMemory}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="5" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Files, events and other things it has open"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Handles}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="HANDLES" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Handles}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="6" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Threads"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Threads}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="THREADS" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Threads}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="7" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Network ports it listens on"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Ports}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="PORTS" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Ports}}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="8" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="How long it has been running"
+                            Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Uptime}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="label" Text="UP" />
+                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                                  IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Uptime}}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Panel>
+                    <TextBlock x:Name="EmptyText" Text="{Binding EmptyText}" Classes="quiet" FontSize="15" IsVisible="{Binding IsEmpty}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <ListBox x:Name="List" Classes="processes" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ProcessRowViewModel">
+                                <Grid Classes="process" Classes.ended="{Binding HasEnded}" ColumnDefinitions="*,58,54,74,76,74,70,108,72,62" Background="Transparent">
+                                <Grid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Kill it and what it started" Click="KillClicked" IsEnabled="{Binding CanKill}" />
+                                        <MenuItem Header="Kill only this one" Click="KillOnlyClicked" IsEnabled="{Binding CanKill}" />
+                                        <Separator />
+                                        <MenuItem Header="Copy details for an agent" Click="CopyClicked" />
+                                        <MenuItem Header="Show the program in Explorer" Click="RevealClicked"
+                                                  IsEnabled="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                                <StackPanel VerticalAlignment="Center" Spacing="1">
+                                    <DockPanel HorizontalAlignment="Left">
+                                        <Border DockPanel.Dock="Right" Classes="pill quiet" IsVisible="{Binding HasEnded}"><TextBlock Text="Ended" /></Border>
+                                        <Border DockPanel.Dock="Right" Classes="pill quiet" IsVisible="{Binding ShowService}"
+                                                ToolTip.Tip="Meant to stay up after what started it ends."><TextBlock Text="Service" /></Border>
+                                        <Border DockPanel.Dock="Right" Classes="pill orphan" IsVisible="{Binding ShowOrphaned}"
+                                                ToolTip.Tip="Still running after what it depended on ended."><TextBlock Text="Orphaned" /></Border>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding About}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="number" Text="{Binding Id}" />
+                                <TextBlock Grid.Column="2" Classes="number" Text="{Binding Cpu}" />
+                                <TextBlock Grid.Column="3" Classes="number" Text="{Binding Memory}" />
+                                <TextBlock Grid.Column="4" Classes="number" Text="{Binding GpuMemory}" />
+                                <TextBlock Grid.Column="5" Classes="number" Text="{Binding Handles}" />
+                                <TextBlock Grid.Column="6" Classes="number" Text="{Binding Threads}" />
+                                <TextBlock Grid.Column="7" Classes="number" Text="{Binding Ports}" ToolTip.Tip="{Binding AllPorts}" />
+                                <TextBlock Grid.Column="8" Classes="number" Text="{Binding Uptime}" />
+                                <Button Grid.Column="9" Classes="small kill" Content="Kill" Click="KillClicked" IsEnabled="{Binding CanKill}"
+                                        HorizontalAlignment="Right" ToolTip.Tip="Kill it and what it started. No questions asked." />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Panel>
+            </DockPanel>
+        </Border>
+
+        <!-- The selected process: where it came from, and the files it has hold of. -->
+        <Border x:Name="Details" Grid.Row="2" Classes="card" Margin="0,12,0,0" Height="220" IsVisible="{Binding HasSelection}">
+            <Grid ColumnDefinitions="*,24,*">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Spacing="2">
+                        <TextBlock Classes="heading" Text="{Binding Selected.Name, FallbackValue=''}" />
+                        <TextBlock Classes="quiet" Text="{Binding Selected.StartedBy, FallbackValue=''}" />
+                    </StackPanel>
+                    <Button x:Name="CopyButton" DockPanel.Dock="Bottom" Classes="small" Content="Copy details for an agent" Click="CopySelectedClicked" Margin="0,10,0,0"
+                            ToolTip.Tip="What it is, who started it and its command line, ready to paste. Anything that looks like a password or token is hidden." />
+                    <DockPanel Margin="0,10,0,0">
+                        <TextBlock DockPanel.Dock="Top" Classes="label" Text="COMMAND LINE" Margin="0,0,0,4" />
+                        <ScrollViewer>
+                            <SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding Selected.CommandLine, FallbackValue=''}" />
+                        </ScrollViewer>
+                    </DockPanel>
+                </DockPanel>
+                <DockPanel Grid.Column="2">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Button DockPanel.Dock="Right" Classes="small" Content="Look again" Command="{Binding RereadFilesCommand}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Classes="label" Text="FILES IT HOLDS" VerticalAlignment="Center" />
+                            <TextBlock x:Name="FilesText" Classes="quiet" FontSize="12" Text="{Binding FilesText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ListBox x:Name="FileList" Classes="files" ItemsSource="{Binding Files}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="mono" Text="{Binding}" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding}" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

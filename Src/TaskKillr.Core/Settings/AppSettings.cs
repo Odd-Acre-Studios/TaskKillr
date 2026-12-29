@@ -1,0 +1,86 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace TaskKillr.Core.Settings;
+
+public enum SortColumn
+{
+    Name,
+    Id,
+    Cpu,
+    Memory,
+    GpuMemory,
+    Handles,
+    Threads,
+    Ports,
+    Uptime,
+}
+
+public interface ISettingsStore
+{
+    AppSettings Load();
+
+    /// <summary>False if the disk refused.</summary>
+    bool Save(AppSettings settings);
+}
+
+/// <summary>What TaskKillr remembers between runs: <c>settings.json</c>, readable and editable by hand.</summary>
+public sealed record AppSettings
+{
+    public static readonly AppSettings Default = new();
+
+    public static readonly IReadOnlyList<int> RefreshChoices = [1, 2, 5, 10];
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>Where the window was, on which monitor, and whether it was maximized.</summary>
+    public WindowPlacement? Window { get; init; }
+
+    /// <summary>The page last open, by index.</summary>
+    public int Page { get; init; }
+
+    public int RefreshSeconds { get; init; } = 2;
+
+    public SortColumn SortBy { get; init; } = SortColumn.Uptime;
+
+    public bool SortDescending { get; init; } = true;
+
+    /// <summary>Whether running games are listed, or only development tools.</summary>
+    public bool ShowGames { get; init; } = true;
+
+    /// <summary>Folders whose programs count as your games even without a project file beside them (exported builds).</summary>
+    public IReadOnlyList<string> ProjectFolders { get; init; } = [];
+
+    /// <summary>More programs for the Global page, by name.</summary>
+    public IReadOnlyList<string> ExtraPrograms { get; init; } = [];
+
+    public string ToJson() => JsonSerializer.Serialize(this, Options);
+
+    /// <summary>Reads settings; anything unreadable or out of range becomes its default.</summary>
+    public static AppSettings FromJson(string json)
+    {
+        AppSettings read;
+        try
+        {
+            read = JsonSerializer.Deserialize<AppSettings>(json, Options) ?? Default;
+        }
+        catch (JsonException)
+        {
+            return Default;
+        }
+        return read with
+        {
+            Window = WindowPlacementRules.Normalize(read.Window),
+            Page = Math.Clamp(read.Page, 0, 4),
+            RefreshSeconds = RefreshChoices.Contains(read.RefreshSeconds) ? read.RefreshSeconds : Default.RefreshSeconds,
+            SortBy = Enum.IsDefined(read.SortBy) ? read.SortBy : Default.SortBy,
+            ProjectFolders = read.ProjectFolders ?? [],
+            ExtraPrograms = read.ExtraPrograms ?? [],
+        };
+    }
+}

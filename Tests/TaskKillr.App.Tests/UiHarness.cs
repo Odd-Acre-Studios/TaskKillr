@@ -1,0 +1,192 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Microsoft.Extensions.Time.Testing;
+using TaskKillr.App.Services;
+using TaskKillr.App.ViewModels;
+using TaskKillr.App.Views;
+using TaskKillr.Core.Diagnostics;
+using TaskKillr.Core.Processes;
+using TaskKillr.Core.Settings;
+using TaskKillr.Core.Updates;
+
+namespace TaskKillr.App.Tests;
+
+/// <summary>The real App (styles) on Avalonia's headless platform with Skia drawing.</summary>
+public static class TestApp
+{
+    private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(TestApp)));
+
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseSkia().WithInterFont()
+        .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+
+    public static Task Run(Action test) => Session.Value.Dispatch(test, TestContext.Current.CancellationToken);
+}
+
+/// <summary>The real window on a machine made of fakes, driven with a mouse.</summary>
+internal sealed class UiHarness : IDisposable
+{
+    public UiHarness(FakeMachine machine, MemorySettings? settings = null)
+    {
+        Machine = machine;
+        Settings = settings ?? new MemorySettings();
+        Time = new FakeTimeProvider(FakeMachine.Now);
+        Host = new AppHost(machine, machine, machine, new NoGames(), Settings, new NoLog(), Updater, Time, devCopy: false);
+        ViewModel = new MainWindowViewModel(Host);
+        Window = new MainWindow { DataContext = ViewModel, Host = Host };
+        Window.Show();
+        Host.Start();
+        Refresh();
+    }
+
+    public FakeMachine Machine { get; }
+    public MemorySettings Settings { get; }
+    public FakeUpdater Updater { get; } = new();
+    public FakeTimeProvider Time { get; }
+    public AppHost Host { get; }
+    public MainWindowViewModel ViewModel { get; }
+    public MainWindow Window { get; }
+
+    public ProcessPageViewModel Page(Engine engine) => ViewModel.Pages.OfType<ProcessPageViewModel>().Single(p => p.Engine == engine);
+
+    public void Refresh()
+    {
+        Task reading = ViewModel.RefreshAsync();
+        Until(() => reading.IsCompleted);
+        Settle();
+    }
+
+    public void Until(Func<bool> done)
+    {
+        for (int i = 0; i < 500 && !done(); i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(10);
+        }
+        done().Should().BeTrue("it should happen within five seconds");
+    }
+
+    public void Settle()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(5);
+        }
+    }
+
+    public void PointAt(Control control)
+    {
+        Window.MouseMove(Center(control), RawInputModifiers.None);
+        Settle();
+    }
+
+    public void Click(Control control)
+    {
+        PointAt(control);
+        Window.MouseDown(Center(control), MouseButton.Left, RawInputModifiers.None);
+        Window.MouseUp(Center(control), MouseButton.Left, RawInputModifiers.None);
+        Settle();
+    }
+
+    public Control RowOf(int id) => Window.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is ProcessRowViewModel row && row.Id == id);
+
+    public Button KillButton(int id) => RowOf(id).GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("kill"));
+
+    public T Named<T>(string name) where T : Control => Window.GetVisualDescendants().OfType<T>().First(c => c.Name == name);
+
+    private Point Center(Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), Window)!.Value;
+
+    public void Dispose()
+    {
+        Window.Close();
+        Host.Dispose();
+    }
+}
+
+internal sealed class FakeMachine : IProcessSource, IProcessKiller, IHeldFilesReader
+{
+    public static readonly DateTimeOffset Now = new(2026, 1, 2, 12, 0, 0, TimeSpan.Zero);
+    private readonly List<ProcessRecord> _running = [];
+
+    public ProcessRecord Add(int id, string name, int parent = 0, string? line = null, int upMinutes = 10, Func<ProcessRecord, ProcessRecord>? with = null)
+    {
+        var process = new ProcessRecord(new ProcessKey(id, Now.AddMinutes(-upMinutes).ToFileTime()), parent, name) { CommandLine = line ?? name };
+        process = with?.Invoke(process) ?? process;
+        lock (_running)
+            _running.Add(process);
+        return process;
+    }
+
+    public void End(int id)
+    {
+        lock (_running)
+            _running.RemoveAll(p => p.Id == id);
+    }
+
+    public IReadOnlyList<int> Ids => [.. Read().Select(p => p.Id)];
+
+    public IReadOnlyList<ProcessRecord> Read()
+    {
+        lock (_running)
+            return [.. _running];
+    }
+
+    public IReadOnlyDictionary<ProcessKey, KillResult> Kill(IReadOnlyList<ProcessKey> processes)
+    {
+        processes.ToList().ForEach(k => End(k.Id));
+        return processes.ToDictionary(k => k, _ => KillResult.Killed);
+    }
+
+    public bool KillElevated(IReadOnlyList<ProcessKey> processes) => throw new InvalidOperationException("Nothing here needs elevation.");
+
+    public IReadOnlyList<ProcessKey> StillRunning(IReadOnlyList<ProcessKey> processes, TimeSpan wait) => [];
+
+    public HeldFiles Read(ProcessKey process, CancellationToken cancellationToken) =>
+        new([@"E:\Games\Starfall\Saved\Logs\Starfall.log", @"E:\Games\Starfall\Binaries\Win64\UnrealEditor-Starfall.dll"]);
+}
+
+internal sealed class NoGames : IGameFinder
+{
+    public Engine? EngineOf(string programPath, IReadOnlyList<string> projectFolders) => null;
+}
+
+internal sealed class NoLog : IDiagSink
+{
+    public void Write(DiagLevel level, string scope, string message)
+    {
+    }
+}
+
+internal sealed class MemorySettings : ISettingsStore
+{
+    public AppSettings Stored { get; set; } = AppSettings.Default;
+
+    public AppSettings Load() => Stored;
+
+    public bool Save(AppSettings settings)
+    {
+        Stored = settings;
+        return true;
+    }
+}
+
+internal sealed class FakeUpdater : IUpdater
+{
+    public string? Offered { get; set; }
+    public bool Restarted { get; private set; }
+    public bool IsInstalled => true;
+
+    public Task<string?> CheckAsync(CancellationToken cancellationToken) => Task.FromResult(Offered);
+
+    public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public void ApplyAndRestart() => Restarted = true;
+
+    public void ApplyOnExit()
+    {
+    }
+}

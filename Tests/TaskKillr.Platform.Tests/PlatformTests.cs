@@ -1,0 +1,136 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using TaskKillr.Core.Processes;
+using TaskKillr.Core.Settings;
+using TaskKillr.Platform;
+
+namespace TaskKillr.Platform.Tests;
+
+/// <summary>Against real Windows, touching only processes these tests start.</summary>
+public sealed class PlatformTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("TaskKillr.Tests.").FullName;
+    private readonly ProcessReader _reader = new();
+
+    public void Dispose()
+    {
+        _reader.Dispose();
+        Directory.Delete(_folder, recursive: true);
+    }
+
+    [Fact]
+    public void ReadsAProcessAsWindowsKnowsIt()
+    {
+        using Process self = Process.GetCurrentProcess();
+        ProcessRecord read = _reader.Read().Single(p => p.Id == self.Id);
+        read.Key.StartedUtc.Should().Be(self.StartTime.ToUniversalTime());
+        read.Name.Should().Be(Path.GetFileName(Environment.ProcessPath));
+        read.Path.Should().BeEquivalentTo(Environment.ProcessPath);
+        read.CommandLine.Should().Contain(Path.GetFileNameWithoutExtension(Environment.ProcessPath!));
+        read.CpuTime.Should().BeCloseTo(self.TotalProcessorTime, TimeSpan.FromSeconds(5));
+        read.Memory.Should().BeInRange(1024 * 1024, self.WorkingSet64 * 2);
+        read.Threads.Should().BeInRange(1, 1000);
+        read.Handles.Should().BeInRange(1, 100_000);
+    }
+
+    [Fact]
+    public void ReadsTheMachineQuickly()
+    {
+        _reader.Read();
+        var clock = Stopwatch.StartNew();
+        _reader.Read().Count.Should().BeGreaterThan(20);
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public void SeesThePortsAProcessListensOn()
+    {
+        using var tcp = new TcpListener(IPAddress.Loopback, 0);
+        tcp.Start();
+        using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        _reader.Read().Single(p => p.Id == Environment.ProcessId).Ports.Should()
+            .Contain(((IPEndPoint)tcp.LocalEndpoint).Port.ToString()).And.Contain(((IPEndPoint)udp.Client.LocalEndPoint!).Port + "/udp");
+    }
+
+    [Fact]
+    public void SeesTheFilesAProcessHasOpen()
+    {
+        string path = Path.Combine(_folder, "held.txt");
+        using FileStream open = File.Create(path);
+        ProcessKey self = _reader.Read().Single(p => p.Id == Environment.ProcessId).Key;
+        HeldFiles held = new HeldFilesReader().Read(self, TestContext.Current.CancellationToken);
+        held.Files.Should().Contain(f => f.EndsWith(@"\held.txt", StringComparison.OrdinalIgnoreCase)).And.Contain(f => f.EndsWith("TaskKillr.Platform.dll", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task KillsAProcessAndWhatItStarted()
+    {
+        using Process parent = StartTree();
+        ProcessRecord[] family = await FamilyAsync(parent.Id);
+
+        KillReport report = new KillService(_reader, new ProcessKiller(), Environment.ProcessId).Kill(family[0], withChildren: true);
+
+        report.Succeeded.Should().BeTrue(report.Text);
+        report.Elevated.Should().BeFalse("these are our own: no prompt");
+        _reader.Read().Select(p => p.Key).Should().NotContain(family.Select(p => p.Key));
+    }
+
+    [Fact]
+    public async Task AWrongStartTimeKillsNothing()
+    {
+        using Process parent = StartTree();
+        try
+        {
+            ProcessKey real = (await FamilyAsync(parent.Id))[0].Key;
+            var stale = real with { Started = real.Started - 1 };
+            new ProcessKiller().Kill([stale])[stale].Should().Be(KillResult.Gone);
+            parent.HasExited.Should().BeFalse();
+        }
+        finally
+        {
+            parent.Kill(entireProcessTree: true);
+        }
+    }
+
+    [Fact]
+    public void AGameIsKnownByItsProjectFolderOrItsBuild()
+    {
+        string unreal = Path.Combine(_folder, "Starfall", "Binaries", "Win64");
+        string unity = Path.Combine(_folder, "Exported");
+        Directory.CreateDirectory(unreal);
+        Directory.CreateDirectory(unity);
+        File.WriteAllText(Path.Combine(_folder, "Starfall", "Starfall.uproject"), "{}");
+        File.WriteAllText(Path.Combine(unity, "UnityPlayer.dll"), "");
+
+        var finder = new GameFinder();
+        finder.EngineOf(Path.Combine(unreal, "Starfall.exe"), []).Should().Be(Engine.Unreal);
+        finder.EngineOf(Path.Combine(unity, "Game.exe"), []).Should().BeNull();
+        finder.EngineOf(Path.Combine(unity, "Game.exe"), [unity]).Should().Be(Engine.Unity);
+    }
+
+    [Fact]
+    public void SettingsSurviveARestart()
+    {
+        string path = Path.Combine(_folder, "new", "settings.json");
+        AppSettings settings = AppSettings.Default with { Window = new WindowPlacement(-1900, 40, 1100, 700, true) };
+        new SettingsStore(path).Load().Should().Be(AppSettings.Default);
+        new SettingsStore(path).Save(settings).Should().BeTrue();
+        new SettingsStore(path).Load().Should().BeEquivalentTo(settings);
+    }
+
+    // cmd, which starts ping, which waits.
+    private static Process StartTree() => Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 60 127.0.0.1 > nul") { UseShellExecute = false, CreateNoWindow = true })!;
+
+    private async Task<ProcessRecord[]> FamilyAsync(int parent)
+    {
+        for (int i = 0; i < 100; i++)
+        {
+            IReadOnlyList<ProcessRecord> all = _reader.Read();
+            if (all.FirstOrDefault(p => p.ParentId == parent && p.Name.Equals("ping.exe", StringComparison.OrdinalIgnoreCase)) is { } child)
+                return [all.Single(p => p.Id == parent), child];
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+        throw new InvalidOperationException("ping never started");
+    }
+}

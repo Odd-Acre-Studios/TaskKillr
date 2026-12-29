@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows services: reading processes, killing them, open files, settings, the log, single instance, updates. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!--
+    Where installed copies look for updates. The release workflow passes the repository it runs in, so no
+    address is written in the source; a local build has none, and its updates are off.
+  -->
+  <ItemGroup Condition="'$(UpdateRepositoryUrl)' != ''">
+    <AssemblyMetadata Include="UpdateRepositoryUrl" Value="$(UpdateRepositoryUrl)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" />
+    <ProjectReference Include="..\TaskKillr.Core\TaskKillr.Core.csproj" />
+    <InternalsVisibleTo Include="TaskKillr.Platform.Tests" />
+  </ItemGroup>
+</Project>

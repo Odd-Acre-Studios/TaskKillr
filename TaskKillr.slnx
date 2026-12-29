@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Src/">
+    <Project Path="Src/TaskKillr.Core/TaskKillr.Core.csproj" />
+    <Project Path="Src/TaskKillr.Platform/TaskKillr.Platform.csproj" />
+    <Project Path="Src/TaskKillr.App/TaskKillr.App.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/TaskKillr.Core.Tests/TaskKillr.Core.Tests.csproj" />
+    <Project Path="Tests/TaskKillr.Platform.Tests/TaskKillr.Platform.Tests.csproj" />
+    <Project Path="Tests/TaskKillr.App.Tests/TaskKillr.App.Tests.csproj" />
+  </Folder>
+</Solution>

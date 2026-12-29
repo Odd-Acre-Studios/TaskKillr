@@ -1,0 +1,33 @@
+# .NET packaging (Scripts/pack.sh, release.yml)
+artifacts/
+publish/
+Releases/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+
+# Logs
+logs/
+*.log
+
+# Local agent and editor settings
+.claude/settings.local.json
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Test / coverage
+coverage/
+TestResults/
+
+# .NET build output
+bin/
+obj/
+*.user
