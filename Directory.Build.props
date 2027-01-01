@@ -1,7 +1,7 @@
 <Project>
   <!--
     Single source of truth for the app version. Inherited by every csproj in the repo.
-    Bump with Scripts/bump-version.sh. 0.0.0 is "nothing shippable yet": the release workflow skips it.
+    Bump with Scripts/bump-version.sh. 0.0.0 is "nothing shippable yet": the release job in ci.yml skips it.
   -->
   <PropertyGroup>
     <VersionPrefix>0.2.1</VersionPrefix>

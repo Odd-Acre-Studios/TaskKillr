@@ -6,7 +6,7 @@ for what it does.
 ## This repository is public
 
 No secrets, real hosts, user folders, emails or machine details, in code, tests, docs or comments. `.gitleaks.toml` enforces it
-in the pre-commit hook and in CI. The update address is stamped in by `release.yml`; don't write it in the source.
+in the pre-commit hook and in CI. The update address is stamped in by `ci.yml`'s release job; don't write it in the source.
 
 ## Layout
 
@@ -45,5 +45,5 @@ Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png
 ```bash
 dotnet test --solution TaskKillr.slnx
 TASKKILLR_SHOTS=<folder> dotnet test --project Tests/TaskKillr.App.Tests    # also draws the pages to PNGs
-./Scripts/bump-version.sh [Major|Minor|Patch]                                # pushing a new version to main releases it
+./Scripts/bump-version.sh [Major|Minor|Patch]                                # pushing a new version to main releases it, once CI passes
 ```

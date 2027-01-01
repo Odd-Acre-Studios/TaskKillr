@@ -73,6 +73,6 @@ public sealed class PublicRepositoryTests
     public void ThePackagingToolMatchesTheLibrary()
     {
         string version = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(RepositoryPaths.Resolve("Directory.Packages.props")), "\"Velopack\" Version=\"([^\"]+)\"").Groups[1].Value;
-        File.ReadAllText(RepositoryPaths.Resolve(".github/workflows/release.yml")).Should().Contain("vpk --version " + version);
+        File.ReadAllText(RepositoryPaths.Resolve(".github/workflows/ci.yml")).Should().Contain("vpk --version " + version);
     }
 }

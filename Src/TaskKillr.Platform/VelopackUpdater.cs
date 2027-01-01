@@ -7,7 +7,7 @@ namespace TaskKillr.Platform;
 
 /// <summary>
 /// <see cref="IUpdater"/> on Velopack, reading public GitHub releases (so no token). The repository's address is stamped
-/// in by the release workflow (UpdateRepositoryUrl in the csproj); a build without one has no updates.
+/// in by the release job in ci.yml (UpdateRepositoryUrl in the csproj); a build without one has no updates.
 /// </summary>
 public sealed class VelopackUpdater : IUpdater
 {
