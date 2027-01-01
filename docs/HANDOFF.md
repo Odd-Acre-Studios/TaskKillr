@@ -3,6 +3,13 @@
 Written 2027-01-01, at version 0.2.1 (released, and the latest commit on `main`). This repository is public, so anything about the
 owner's machines or private projects is left out.
 
+## Open bugs
+
+- [ ] **The release check takes any error for "not released yet"** (found 2027-01-01). In `.github/workflows/ci.yml`, the step that runs
+  `gh release view` hides its output and treats every failure as "no such release". If GitHub can't be reached for a moment, the job builds
+  a version that is already out. Carry on only when the error is "release not found"; for any other error, print it and stop. Keep the
+  step's other rules, and check the file with actionlint.
+
 ## Where the work stands
 
 - **Done:** everything asked for. The last features were the GitHub runners panel (0.2.0), its resizing and full runner names
