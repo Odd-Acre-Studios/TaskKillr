@@ -29,12 +29,13 @@ public static class TestApp
 /// <summary>The real window on a machine made of fakes, driven with a mouse.</summary>
 internal sealed class UiHarness : IDisposable
 {
-    public UiHarness(FakeMachine machine, MemorySettings? settings = null)
+    public UiHarness(FakeMachine machine, MemorySettings? settings = null, FakeGitHub? gitHub = null)
     {
+        GitHub = gitHub ?? new FakeGitHub();
         Machine = machine;
         Settings = settings ?? new MemorySettings { Stored = AppSettings.Default with { OpenPage = "Unreal" } };
         Time = new FakeTimeProvider(FakeMachine.Now);
-        Host = new AppHost(machine, machine, machine, new NoGames(), machine, Settings, new NoLog(), Updater, Time, devCopy: false);
+        Host = new AppHost(machine, machine, machine, new NoGames(), machine, Settings, GitHub, new NoLog(), Updater, Time, devCopy: false);
         ViewModel = new MainWindowViewModel(Host);
         Window = new MainWindow { DataContext = ViewModel, Host = Host };
         Window.Show();
@@ -44,6 +45,7 @@ internal sealed class UiHarness : IDisposable
 
     public FakeMachine Machine { get; }
     public MemorySettings Settings { get; }
+    public FakeGitHub GitHub { get; }
     public FakeUpdater Updater { get; } = new();
     public FakeTimeProvider Time { get; }
     public AppHost Host { get; }
@@ -55,6 +57,13 @@ internal sealed class UiHarness : IDisposable
     public void Refresh()
     {
         Task reading = ViewModel.RefreshAsync();
+        Until(() => reading.IsCompleted);
+        Settle();
+    }
+
+    public void ReadGitHub()
+    {
+        Task reading = ViewModel.Runners.ReadAsync();
         Until(() => reading.IsCompleted);
         Settle();
     }

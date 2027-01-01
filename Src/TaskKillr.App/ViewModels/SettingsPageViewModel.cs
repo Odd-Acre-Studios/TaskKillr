@@ -11,14 +11,17 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 {
     private readonly AppHost _host;
     private readonly Action _paceChanged;
+    private readonly Action _runnersChanged;
 
-    public SettingsPageViewModel(AppHost host, Action paceChanged) : base("Settings", "M4 7h9 M19 7h1 M16 4.5v5 M4 17h1 M11 17h9 M8 14.5v5")
+    public SettingsPageViewModel(AppHost host, Action paceChanged, Action runnersChanged) : base("Settings", "M4 7h9 M19 7h1 M16 4.5v5 M4 17h1 M11 17h9 M8 14.5v5")
     {
         _host = host;
         _paceChanged = paceChanged;
+        _runnersChanged = runnersChanged;
         AppSettings s = host.Settings;
         RefreshSeconds = s.RefreshSeconds;
         ShowGames = s.ShowGames;
+        ShowRunners = s.ShowRunners;
         ProjectFolders = string.Join(Environment.NewLine, s.ProjectFolders);
         ExtraPrograms = string.Join(", ", s.ExtraPrograms);
         Update = UpdateStatusText.From(host.Updates.State);
@@ -33,6 +36,7 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     [ObservableProperty] public partial int RefreshSeconds { get; set; }
     [ObservableProperty] public partial bool ShowGames { get; set; }
+    [ObservableProperty] public partial bool ShowRunners { get; set; }
 
     /// <summary>One folder per line.</summary>
     [ObservableProperty] public partial string ProjectFolders { get; set; }
@@ -49,6 +53,12 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     }
 
     partial void OnShowGamesChanged(bool value) => _host.UpdateSettings(s => s with { ShowGames = value });
+
+    partial void OnShowRunnersChanged(bool value)
+    {
+        _host.UpdateSettings(s => s with { ShowRunners = value });
+        _runnersChanged();
+    }
 
     partial void OnProjectFoldersChanged(string value) => Save(Split(value, '\n'), s => s.ProjectFolders, (s, list) => s with { ProjectFolders = list });
 

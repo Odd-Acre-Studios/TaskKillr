@@ -14,12 +14,28 @@ A small Windows app for finding and killing stuck game and .NET development proc
 - **Copy details for an agent**, to ask whether a process is still needed before killing it.
 - One click kills a process and what it started. Right-click to kill only that one.
 
+- Your **GitHub runners** under every list: which are busy, their tags, and the runs waiting, running and recently finished, with
+  Cancel and Re-run. See below.
+
 TaskKillr never runs as administrator. Windows asks for approval only when a process can't be ended without it.
 
 ## What a kill leaves alone
 
 Killing a process also ends what it started, except open editors and programs with a life of their own (an IDE or browser it
 opened). Rows stay put while the pointer is over the list, so a refresh can't put a different process under your click.
+
+## GitHub runners
+
+The panel shows the self-hosted runners of every organization you administer, and those organizations' runs: all that are waiting
+or running, and the last 10 that finished within 6 hours. It reads GitHub every minute. Runners that belong to a single repository
+aren't shown.
+
+It needs [GitHub CLI](https://cli.github.com/) and offers to sign you in. Listing runners takes the `admin:org` permission. The
+sign-in stays with GitHub CLI; TaskKillr never sees your token. Turn the panel off in Settings if you don't use runners.
+
+- **Cancel** and **Re-run** act at once. Re-running a failed run repeats only its failed jobs.
+- A run that passed can be re-run only from its right-click menu, so a stray click can't repeat a release.
+- Click a run to open it on GitHub.
 
 ## Install
 

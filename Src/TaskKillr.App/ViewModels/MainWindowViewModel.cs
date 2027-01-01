@@ -32,7 +32,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
             List(Engine.Godot, "Godot", "M5 8 L8 4 L10 6 H14 L16 4 L19 8 V16 A3 3 0 0 1 16 19 H8 A3 3 0 0 1 5 16 Z M9 11 V13 M15 11 V13",
                 "The editor, headless runs, and games started from it."),
         ];
-        Settings = new SettingsPageViewModel(host, RefreshNow);
+        Runners = new RunnersPanelViewModel(host, text => LastKill = new KillReport(false, text, 0, false), () =>
+        {
+            if (SelectedPage is ProcessPageViewModel page)
+                page.Selected = null;
+        });
+        foreach (ProcessPageViewModel page in _lists)
+        {
+            page.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ProcessPageViewModel.HasSelection))
+                    MakeRoom();
+            };
+        }
+        Settings = new SettingsPageViewModel(host, RefreshNow, () =>
+        {
+            OnPropertyChanged(nameof(ShowRunners));
+            Runners.ReadNow();
+        });
         _lists[0].HasDivider = true;
         Pages = [.. _lists, Settings];
         SelectedPage = Pages.FirstOrDefault(p => p.Title == host.Settings.OpenPage) ?? Pages[0];
@@ -50,8 +67,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public IReadOnlyList<PageViewModel> Pages { get; }
     public SettingsPageViewModel Settings { get; }
+    public RunnersPanelViewModel Runners { get; }
 
-    [ObservableProperty] public partial PageViewModel SelectedPage { get; set; }
+    /// <summary>The runners panel sits under every list, unless it is turned off.</summary>
+    public bool ShowRunners => _host.Settings.ShowRunners && SelectedPage is ProcessPageViewModel;
+
+    private void MakeRoom()
+    {
+        Runners.MakeRoom = SelectedPage is ProcessPageViewModel { HasSelection: true };
+        if (!ShowRunners)
+            Runners.HoldOrder = false;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRunners))]
+    public partial PageViewModel SelectedPage { get; set; }
     [ObservableProperty] public partial UpdateBanner? Banner { get; private set; }
 
     /// <summary>How long a successful kill's message stays.</summary>
@@ -83,6 +113,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // The rail reports no selection while it is being built.
         if (value is not null)
             _host.UpdateSettings(s => s with { OpenPage = value.Title });
+        MakeRoom();
     }
 
     /// <summary>How soon the second reading follows the first: processor use is measured between two.</summary>
@@ -94,9 +125,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public void RefreshNow() => _pause.Cancel();
 
-    /// <summary>The Refresh button and F5: every list, now.</summary>
+    /// <summary>The window was just opened or focused.</summary>
+    public void LookedAt()
+    {
+        RefreshNow();
+        Runners.ReadIfOld();
+    }
+
+    /// <summary>The Refresh button and F5: every list and the runners, now.</summary>
     [RelayCommand]
-    private void Refresh() => RefreshNow();
+    private void Refresh()
+    {
+        RefreshNow();
+        Runners.ReadNow();
+    }
 
     /// <summary>When the lists were last read, so a refresh that changes nothing still shows it happened.</summary>
     [ObservableProperty] public partial string LastRead { get; private set; } = "";

@@ -11,8 +11,8 @@ in the pre-commit hook and in CI. The update address is stamped in by `release.y
 ## Layout
 
 ```
-Src/TaskKillr.Core/       Pure logic: engine rules, orphans, what a kill covers, settings, update states.
-Src/TaskKillr.Platform/   Win32: reading and killing processes, open files, settings file, log, Velopack.
+Src/TaskKillr.Core/       Pure logic: engine rules, orphans, what a kill covers, settings, update states, runners and runs.
+Src/TaskKillr.Platform/   Win32: reading and killing processes, open files, settings file, log, gh, Velopack.
 Src/TaskKillr.App/        Views, view models, styles (App.axaml).
 Tests/                    One project per layer. Platform tests use real Windows but only processes they start.
 Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png and .ico.
@@ -32,6 +32,11 @@ Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png
 - **Kills have no confirmation**, so rows must not move under the pointer (`ProcessPageViewModel.HoldOrder`).
 - **The app never elevates itself.** When Windows refuses, `ProcessKiller` elevates the system's own `taskkill.exe`. Don't replace
   it with an elevated copy of this app: the install folder is writable by the user.
+- **GitHub is reached only through `gh`** (`GhCli`). Never ask it for its token or log what it prints. Organizations are found at
+  runtime; never write a real one in the source or tests.
+- **GitHub allows 5,000 requests an hour** and lists runs only per repository. `RunnerWatch` reads quiet repositories less often;
+  count the requests before reading more.
+- **Cancel and Re-run have no confirmation** either: a button whose meaning changes under the pointer is disabled until it leaves.
 - **Command lines are never logged**, and secrets in them are hidden when copied.
 - Dev copies keep their own data in `%APPDATA%\TaskKillr\Dev` and run beside the installed app.
 

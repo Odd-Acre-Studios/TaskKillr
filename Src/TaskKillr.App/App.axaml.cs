@@ -41,16 +41,18 @@ public sealed partial class App : Application
             {
                 host.Start();
                 _ = viewModel.RunAsync(() => window.WindowState != WindowState.Minimized, stop.Token);
+                _ = viewModel.Runners.RunAsync(() => window.WindowState != WindowState.Minimized, stop.Token);
             };
-            window.Activated += (_, _) => viewModel.RefreshNow();
+            window.Activated += (_, _) => viewModel.LookedAt();
             window.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Window.WindowStateProperty && window.WindowState != WindowState.Minimized)
-                    viewModel.RefreshNow();
+                    viewModel.LookedAt();
             };
             desktop.Exit += (_, _) =>
             {
                 stop.Cancel();
+                viewModel.Runners.CancelSignIn();
                 host.Dispose();
             };
         }

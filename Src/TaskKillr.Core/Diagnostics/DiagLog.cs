@@ -35,6 +35,11 @@ public sealed class DiagLog(IDiagSink sink, LogRedactor redactor)
     public void Kill(string report, bool succeeded, bool elevated) =>
         Emit(succeeded ? DiagLevel.Info : DiagLevel.Warn, "Kill", report + (elevated ? " (elevated)" : ""));
 
+    public void RunnersFailed(string problem) => Emit(DiagLevel.Warn, "Runners", "could not read GitHub: " + problem);
+
+    public void RunAction(string action, long run, bool succeeded) =>
+        Emit(succeeded ? DiagLevel.Info : DiagLevel.Warn, "Runners", $"{action} run {run}: {(succeeded ? "asked" : "refused")}");
+
     public void UpdatesDisabled() => Emit(DiagLevel.Info, "Updates", "not an installed copy; updates are off");
 
     public void UpdateFound(string version) => Emit(DiagLevel.Info, "Updates", "found v" + version + "; downloading");

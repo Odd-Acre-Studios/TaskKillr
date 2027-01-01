@@ -60,6 +60,12 @@ public sealed record AppSettings
     /// <summary>More programs for the Global page, by name.</summary>
     public IReadOnlyList<string> ExtraPrograms { get; init; } = [];
 
+    /// <summary>Whether the GitHub runners panel is there at all.</summary>
+    public bool ShowRunners { get; init; } = true;
+
+    /// <summary>Whether that panel is open, or only its heading shows.</summary>
+    public bool RunnersOpen { get; init; } = true;
+
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
     /// <summary>Reads settings; anything unreadable or out of range becomes its default.</summary>

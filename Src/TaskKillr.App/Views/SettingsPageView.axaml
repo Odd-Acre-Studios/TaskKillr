@@ -25,6 +25,13 @@
                         </StackPanel>
                         <ToggleSwitch x:Name="Games" Grid.Column="1" IsChecked="{Binding ShowGames}" OnContent="" OffContent="" />
                     </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="2" Margin="0,0,20,0">
+                            <TextBlock Text="Show GitHub runners" />
+                            <TextBlock Classes="quiet" FontSize="12" Text="Your organizations' self-hosted runners and their runs, under every list. Uses GitHub CLI." />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="ShowRunners" Grid.Column="1" IsChecked="{Binding ShowRunners}" OnContent="" OffContent="" />
+                    </Grid>
                 </StackPanel>
             </Border>
 

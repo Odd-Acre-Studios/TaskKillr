@@ -13,6 +13,7 @@ public sealed class SettingsAndTextTests
         {
             Window = new WindowPlacement(-1700, 100, 1200, 800, Maximized: true), OpenPage = "Unity", RefreshSeconds = 30, SortBy = SortColumn.Memory,
             SortDescending = false, ShowGames = false, ProjectFolders = [@"D:\Builds"], ExtraPrograms = ["node", "python"],
+            ShowRunners = false, RunnersOpen = false,
         };
         AppSettings.FromJson(settings.ToJson()).Should().BeEquivalentTo(settings);
     }

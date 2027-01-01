@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TaskKillr.App.ViewModels"
+             x:Class="TaskKillr.App.Views.RunnersPanelView"
+             x:DataType="vm:RunnersPanelViewModel">
+    <UserControl.Styles>
+        <Style Selector="Ellipse">
+            <Setter Property="Width" Value="7" />
+            <Setter Property="Height" Value="7" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="#6B6A67" />
+        </Style>
+        <Style Selector="Ellipse.waiting"><Setter Property="Fill" Value="#F2B84B" /></Style>
+        <Style Selector="Ellipse.running"><Setter Property="Fill" Value="#5B8DEF" /></Style>
+        <Style Selector="Ellipse.failed"><Setter Property="Fill" Value="#E5645F" /></Style>
+        <Style Selector="Ellipse.passed"><Setter Property="Fill" Value="#4CB782" /></Style>
+        <Style Selector="Grid.run > TextBlock, Grid.run > StackPanel > TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="Grid.run.left"><Setter Property="Opacity" Value="0.4" /></Style>
+        <Style Selector="TextBlock.soft"><Setter Property="Foreground" Value="{StaticResource Muted}" /></Style>
+        <Style Selector="TextBlock.busy"><Setter Property="Foreground" Value="{StaticResource AccentText}" /></Style>
+        <Style Selector="ListBox.runs > ListBoxItem">
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="32" />
+        </Style>
+        <Style Selector="ListBox.runs > ListBoxItem:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#1D1F23" /></Style>
+        <Style Selector="ListBox.runs > ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="#1D1F23" /></Style>
+        <Style Selector="Button.head">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="well" Margin="24,0,24,16" ClipToBounds="True">
+        <StackPanel>
+            <Button x:Name="RunnersHead" Classes="head" Command="{Binding ToggleCommand}" ToolTip.Tip="Show or hide the runners">
+                <DockPanel>
+                    <Panel DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Path Classes="arrow" Data="M1 1 L5 5 L9 1" IsVisible="{Binding IsOpen}" />
+                        <Path Classes="arrow" Data="M1 5 L5 1 L9 5" IsVisible="{Binding !IsOpen}" />
+                    </Panel>
+                    <TextBlock Classes="heading" FontSize="14" Text="GitHub runners" VerticalAlignment="Center" />
+                    <TextBlock x:Name="StaleText" Classes="quiet" FontSize="12" Margin="14,0,0,0" Text="{Binding Stale}" VerticalAlignment="Center" />
+                    <!-- Closed: a dot and a name each. -->
+                    <StackPanel x:Name="RunnerSummary" Orientation="Horizontal" Spacing="18" Margin="24,0,0,0" IsVisible="{Binding HasSummary}">
+                        <ItemsControl ItemsSource="{Binding Runners}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RunnerRowViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="7" ToolTip.Tip="{Binding Status}">
+                                        <Ellipse Classes.running="{Binding IsBusy}" Classes.passed="{Binding IsIdle}" />
+                                        <TextBlock Text="{Binding Name}" FontSize="13" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="#F2B84B" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Button>
+
+            <!-- gh is missing, signed out or not allowed. -->
+            <Border x:Name="RunnersNotice" IsVisible="{Binding ShowNotice}" BorderBrush="{StaticResource Raised}" BorderThickness="0,1,0,0" Padding="14,12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <SelectableTextBlock x:Name="SignInCode" Classes="mono" FontSize="18" LetterSpacing="1" Margin="0,0,8,0" VerticalAlignment="Center" Text="{Binding Code}"
+                                             IsVisible="{Binding Code, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button x:Name="CopyCode" Content="Copy" Click="CopyCodeClicked" IsVisible="{Binding Code, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button x:Name="CancelSignIn" Content="Cancel" Command="{Binding CancelSignInCommand}" IsVisible="{Binding IsSigningIn}" />
+                        <Button x:Name="CheckAgain" Content="Check again" Command="{Binding ReadNowCommand}" IsVisible="{Binding IsMissing}" />
+                        <Button x:Name="GetGh" Content="Get GitHub CLI" Classes="current" Command="{Binding GetGhCommand}" IsVisible="{Binding IsMissing}" />
+                        <Button x:Name="SignIn" Content="{Binding SignInText}" Classes="current" Command="{Binding SignInCommand}" IsVisible="{Binding CanSignIn}" />
+                    </StackPanel>
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="NoticeTitle" Text="{Binding NoticeTitle}" FontWeight="SemiBold" />
+                        <TextBlock Classes="quiet" FontSize="12" Text="{Binding NoticeText}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- One height whatever is in it, so the list above never moves. -->
+            <Grid x:Name="RunnersLists" IsVisible="{Binding ShowLists}" ColumnDefinitions="300,*" RowDefinitions="30,192">
+                <Border Grid.ColumnSpan="2" Grid.RowSpan="2" BorderBrush="{StaticResource Raised}" BorderThickness="0,1,0,0" IsHitTestVisible="False" />
+                <Border Grid.RowSpan="2" BorderBrush="{StaticResource Raised}" BorderThickness="0,0,1,0" IsHitTestVisible="False" />
+
+                <TextBlock Classes="label" Text="RUNNER" Margin="14,0" VerticalAlignment="Center" />
+                <ScrollViewer Grid.Row="1" Margin="0,0,1,0">
+                    <ItemsControl x:Name="RunnerList" ItemsSource="{Binding Runners}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RunnerRowViewModel">
+                                <Border Height="64" BorderBrush="{StaticResource Raised}" BorderThickness="0,1,0,0" Padding="14,0" Background="Transparent" ToolTip.Tip="{Binding AllTags}">
+                                    <StackPanel VerticalAlignment="Center" Spacing="5">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Classes="soft" Classes.busy="{Binding IsBusy}" FontSize="13" Text="{Binding Status}" />
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Tags}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <Border Classes="pill quiet" Margin="0"><TextBlock Text="{Binding}" /></Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock x:Name="NoRunners" Grid.Row="1" Classes="quiet" Margin="14,10" Text="{Binding NoRunnersText}" IsHitTestVisible="False" />
+
+                <Grid Grid.Column="1" ColumnDefinitions="110,*,*,130,70,104" Margin="14,0">
+                    <TextBlock Classes="label" Text="STATUS" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="label" Text="PROJECT" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="label" Text="WORKFLOW" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="label" Text="RUNNER" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Classes="label" Text="TIME" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                </Grid>
+                <ListBox x:Name="RunList" Grid.Row="1" Grid.Column="1" Classes="runs" ItemsSource="{Binding Runs}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RunRowViewModel">
+                            <Grid Classes="run" Classes.left="{Binding HasLeft}" ColumnDefinitions="110,*,*,130,70,104" Background="Transparent" Tapped="RunTapped">
+                                <Grid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Open on GitHub" Click="OpenClicked" />
+                                        <MenuItem Header="Copy link" Click="CopyLinkClicked" />
+                                        <MenuItem Header="Re-run all jobs" Click="RerunAllClicked" IsVisible="{Binding CanRerunAll}" />
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                                <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding StatusTip}">
+                                    <Ellipse Classes.waiting="{Binding IsWaiting}" Classes.running="{Binding IsRunning}" Classes.failed="{Binding HasFailed}" Classes.passed="{Binding HasPassed}" />
+                                    <TextBlock Text="{Binding Status}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding Project}" FontWeight="SemiBold" Margin="0,0,10,0" ToolTip.Tip="{Binding About}" />
+                                <TextBlock Grid.Column="2" Classes="soft" Text="{Binding Workflow}" Margin="0,0,10,0" ToolTip.Tip="{Binding About}" />
+                                <TextBlock Grid.Column="3" Text="{Binding Runner}" ToolTip.Tip="{Binding AllRunners}" />
+                                <TextBlock Grid.Column="4" Classes="number soft" Text="{Binding Time}" />
+                                <Button Grid.Column="5" Classes="small act" Classes.kill="{Binding Run.IsActive}" MinHeight="24" Content="{Binding ButtonText}" IsVisible="{Binding HasButton}" IsEnabled="{Binding CanAct}"
+                                        Click="ActClicked" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="quiet" Margin="14,10" Text="{Binding NoRunsText}" IsHitTestVisible="False" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

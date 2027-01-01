@@ -1,6 +1,7 @@
 using System.Reflection;
 using TaskKillr.Core.Diagnostics;
 using TaskKillr.Core.Processes;
+using TaskKillr.Core.Runners;
 using TaskKillr.Core.Settings;
 using TaskKillr.Core.Updates;
 using TaskKillr.Platform;
@@ -13,7 +14,7 @@ public sealed class AppHost : IDisposable
     private readonly ISettingsStore _store;
     private readonly IDiagSink _sink;
 
-    public AppHost(IProcessSource source, IProcessKiller killer, IHeldFilesReader files, IGameFinder games, IProjectFinder projects, ISettingsStore store,
+    public AppHost(IProcessSource source, IProcessKiller killer, IHeldFilesReader files, IGameFinder games, IProjectFinder projects, ISettingsStore store, IGitHub gitHub,
         IDiagSink sink, IUpdater updater, TimeProvider time, bool devCopy, string? logsFolder = null)
     {
         _store = store;
@@ -21,6 +22,7 @@ public sealed class AppHost : IDisposable
         Settings = store.Load();
         Source = source;
         Files = files;
+        GitHub = gitHub;
         Time = time;
         DevCopy = devCopy;
         LogsFolder = logsFolder;
@@ -38,6 +40,7 @@ public sealed class AppHost : IDisposable
     public ProcessTracker Tracker { get; }
     public KillService Killer { get; }
     public IHeldFilesReader Files { get; }
+    public IGitHub GitHub { get; }
     public DiagLog Log { get; }
     public UpdateService Updates { get; }
     public TimeProvider Time { get; }
@@ -47,7 +50,7 @@ public sealed class AppHost : IDisposable
     public static AppHost CreateReal(bool dev)
     {
         AppPaths paths = AppPaths.ForCurrentUser(dev);
-        return new AppHost(new ProcessReader(), new ProcessKiller(), new HeldFilesReader(), new GameFinder(), new ProjectFinder(), new SettingsStore(paths.Settings),
+        return new AppHost(new ProcessReader(), new ProcessKiller(), new HeldFilesReader(), new GameFinder(), new ProjectFinder(), new SettingsStore(paths.Settings), new GhCli(),
             new FileDiagSink(paths.Logs), new VelopackUpdater(), TimeProvider.System, dev, paths.Logs);
     }
 
