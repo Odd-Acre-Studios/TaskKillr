@@ -40,6 +40,17 @@ Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png
 - **Command lines are never logged**, and secrets in them are hidden when copied.
 - Dev copies keep their own data in `%APPDATA%\TaskKillr\Dev` and run beside the installed app.
 
+## Decided by the owner
+
+- **Tabs:** Global, a line, then .NET, Unity, Unreal, Godot, with Settings at the foot. No tray icon.
+- **Refresh** is every 60 seconds by default, to save processor time; 2 and 30 are the other choices. Refresh and F5 skip the wait.
+- **An unknown project stays empty** rather than guessed: it decides which agent gets asked before anything is killed.
+- **TaskKillr never lists itself**, and a successful kill's message clears by itself.
+- **Names are never cut to "+1" while there is room.** When they must be, pointing at it says which are missing (`FitPanel`).
+- **Runs listed:** all active ones, and finished ones until 10 newer finish or 6 hours pass, whichever is first.
+
+Where things stand, and what hasn't been tried for real: `docs/HANDOFF.md`.
+
 ## Commands
 
 ```bash
