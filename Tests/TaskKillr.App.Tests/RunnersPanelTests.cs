@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using TaskKillr.App.ViewModels;
 using TaskKillr.Core.Processes;
@@ -33,11 +35,71 @@ public sealed class RunnersPanelTests
         using UiHarness ui = Open();
         RunnersPanelViewModel panel = ui.ViewModel.Runners;
         panel.Runners.Select(r => $"{r.Name} {r.Status}: {string.Join(" ", r.Tags)}").Should().Equal(
-            "alpha Busy: Windows unreal unity godot", "bravo Idle: Windows unity godot", "charlie Busy: Linux docker +2");
-        panel.Runs.Select(r => $"{r.Status} {r.Project} {r.Runner} {r.Time} {r.ButtonText}".Trim()).Should().Equal(
-            "Waiting wilderness – 1m Cancel", "Running runes charlie 2m Cancel", "Running starfall alpha 6m Cancel", "Failed burrow bravo 11m Re-run",
+            "alpha Busy: Windows unreal unity godot", "bravo Idle: Windows unity godot", "charlie Busy: Linux docker a-long-custom-tag another-one");
+        panel.Runs.Select(r => $"{r.Status} {r.Project} {string.Join("+", r.Runners)} {r.Time} {r.ButtonText}".Trim()).Should().Equal(
+            "Waiting wilderness – 1m Cancel", "Running runes charlie 2m Cancel", "Running starfall alpha 6m Cancel", "Failed burrow bravo+alpha+charlie 11m Re-run",
             "Passed starfall bravo 9m", "Passed emberlight GitHub 14m", "Cancelled burrow alpha 3m Re-run");
         Run(ui, 1).StatusTip.Should().Be("Waiting for a free runner with: unreal");
+    });
+
+    [Fact]
+    public Task NamesAreLeftOutOnlyWhenTheyDontFitAndPointingSaysWhich() => TestApp.Run(() =>
+    {
+        using UiHarness ui = Open();
+        Runners().Shown.Should().Be(3, "the usual window has room for all three");
+        ui.Window.Width = ui.Window.MinWidth;
+        ui.Settle();
+        Runners().Shown.Should().Be(3, "so does the smallest");
+
+        ui.Drag(ui.Named<Thumb>("MiddleEdge"), 600, 0);
+        Runners().Shown.Should().BeLessThan(3);
+        Control more = Runners().More!;
+        ToolTip.GetTip(more).Should().Be(Runners().Shown == 2 ? "charlie" : "alpha, charlie");
+        ui.PointAt(more);
+        ui.Window.InputHitTest(ui.Center(more)).Should().Match<object>(hit => more.IsVisualAncestorOf((Avalonia.Visual)hit) || hit == more, "the +1 itself can be pointed at");
+
+        Tags("charlie").Shown.Should().Be(4, "the runners are wide now");
+        ui.Drag(ui.Named<Thumb>("MiddleEdge"), -600, 0);
+        Tags("charlie").Shown.Should().BeLessThan(4);
+        Runners().Shown.Should().Be(3);
+
+        Views.FitPanel Runners() => Row(ui, 4).GetVisualDescendants().OfType<Views.FitPanel>().Single();
+        Views.FitPanel Tags(string name) => ui.Named<ItemsControl>("RunnerList").GetVisualDescendants().OfType<Views.FitPanel>().Single(f => f.DataContext is RunnerRowViewModel r && r.Name == name);
+    });
+
+    [Fact]
+    public Task DraggingItsEdgesResizesItAndThatIsRemembered() => TestApp.Run(() =>
+    {
+        var settings = new MemorySettings { Stored = AppSettings.Default with { OpenPage = "Unreal" } };
+        using (UiHarness ui = Open(settings: settings))
+        {
+            ui.Drag(ui.Named<Thumb>("TopEdge"), 0, -160);
+            ui.Drag(ui.Named<Thumb>("MiddleEdge"), 60, 0);
+            Size(ui).Should().Be((360, 352));
+            (settings.Stored.RunnersWidth, settings.Stored.RunnersHeight).Should().Be((360, 352));
+        }
+        using (UiHarness ui = Open(settings: settings))
+        {
+            Size(ui).Should().Be((360, 352));
+            ui.Window.Height = ui.Window.MinHeight;
+            ui.Settle();
+            Size(ui).Height.Should().BeLessThan(352, "a small window keeps room for the processes");
+            ui.Named<ListBox>("List").Bounds.Height.Should().BeGreaterThan(40);
+            ui.Window.Height = 760;
+            ui.Settle();
+            Size(ui).Height.Should().Be(352, "it comes back with the room");
+
+            ui.Drag(ui.Named<Thumb>("TopEdge"), 0, -2000);
+            ui.Named<ListBox>("List").Bounds.Height.Should().BeGreaterThan(40);
+            ui.Drag(ui.Named<Thumb>("TopEdge"), 0, 2000);
+            Size(ui).Height.Should().Be(96);
+        }
+
+        static (double Width, double Height) Size(UiHarness ui)
+        {
+            var lists = ui.Named<Grid>("RunnersLists");
+            return (lists.ColumnDefinitions[0].ActualWidth, lists.RowDefinitions[1].ActualHeight);
+        }
     });
 
     [Fact]
@@ -251,6 +313,8 @@ public sealed class RunnersPanelTests
             Shoot(ui, "runners");
             (ui.Window.Width, ui.Window.Height) = (ui.Window.MinWidth, ui.Window.MinHeight);
             Shoot(ui, "runners-smallest");
+            ui.Drag(ui.Named<Thumb>("MiddleEdge"), 600, 0);
+            Shoot(ui, "runners-squeezed");
             (ui.Window.Width, ui.Window.Height) = (1420, 760);
             ui.Settle();
             ui.Click(ui.RowOf(11));

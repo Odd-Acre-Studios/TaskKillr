@@ -36,6 +36,7 @@ sign-in stays with GitHub CLI; TaskKillr never sees your token. Turn the panel o
 - **Cancel** and **Re-run** act at once. Re-running a failed run repeats only its failed jobs.
 - A run that passed can be re-run only from its right-click menu, so a stray click can't repeat a release.
 - Click a run to open it on GitHub.
+- Drag its top edge, or the line between the runners and the runs, to resize it. Double-click either for the usual size.
 
 ## Install
 

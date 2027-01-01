@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TaskKillr.App.Services;
@@ -114,6 +115,13 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
                 row.Release();
             Arrange();
         }
+    }
+
+    /// <summary>The size the lists were dragged to. What shows can be less, in a small window.</summary>
+    public Size ListSize
+    {
+        get => new(_host.Settings.RunnersWidth, _host.Settings.RunnersHeight);
+        set => _host.UpdateSettings(s => s with { RunnersWidth = Math.Round(value.Width), RunnersHeight = Math.Round(value.Height) });
     }
 
     /// <summary>The heading: opens or closes the panel.</summary>

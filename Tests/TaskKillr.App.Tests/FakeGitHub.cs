@@ -13,7 +13,7 @@ internal sealed class FakeGitHub : IGitHub
         new(1, "wilderness", "Release", "queued", "", 1),
         new(2, "runes", "Server image", "in_progress", "charlie", 2),
         new(3, "starfall", "CI", "in_progress", "alpha", 6),
-        new(4, "burrow", "CI", "failure", "bravo", 23, 11),
+        new(4, "burrow", "CI", "failure", "bravo+alpha+charlie", 23, 11),
         new(5, "starfall", "CI", "success", "bravo", 40, 9),
         new(6, "emberlight", "CI", "success", "GitHub Actions 3", 64, 14),
         new(7, "burrow", "Nightly", "cancelled", "alpha", 90, 3),
@@ -51,7 +51,7 @@ internal sealed class FakeGitHub : IGitHub
             else if (path.EndsWith("jobs?per_page=100"))
             {
                 FakeRun run = Runs.Single(r => path.Contains($"/runs/{r.Id}/"));
-                answer = new { jobs = new[] { new { status = Status(run), conclusion = Conclusion(run), runner_name = run.Runner, labels = new[] { "self-hosted", "unreal" }, started_at = now.AddMinutes(-run.MinutesAgo) } } };
+                answer = new { jobs = run.Runner.Split('+').Select(runner => new { status = Status(run), conclusion = Conclusion(run), runner_name = runner, labels = new[] { "self-hosted", "unreal" }, started_at = now.AddMinutes(-run.MinutesAgo) }) };
             }
             else
             {

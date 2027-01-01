@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:TaskKillr.App.ViewModels"
+             xmlns:v="using:TaskKillr.App.Views"
              x:Class="TaskKillr.App.Views.RunnersPanelView"
              x:DataType="vm:RunnersPanelViewModel">
     <UserControl.Styles>
@@ -19,6 +20,18 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <Style Selector="v|FitPanel TextBlock"><Setter Property="FontSize" Value="13" /></Style>
+        <Style Selector="v|FitPanel Border.pill > TextBlock"><Setter Property="FontSize" Value="11" /></Style>
+        <Style Selector="v|FitPanel Border.more > TextBlock"><Setter Property="Foreground" Value="{StaticResource AccentText}" /></Style>
+        <!-- An edge to drag: a line while pointed at. -->
+        <Style Selector="Thumb.edge">
+            <Setter Property="Template">
+                <ControlTemplate><Border Background="Transparent"><Border x:Name="Line" Background="Transparent" CornerRadius="1" /></Border></ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Thumb.edge.across /template/ Border#Line"><Setter Property="Height" Value="2" /><Setter Property="VerticalAlignment" Value="Top" /></Style>
+        <Style Selector="Thumb.edge.down /template/ Border#Line"><Setter Property="Width" Value="2" /></Style>
+        <Style Selector="Thumb.edge:pointerover /template/ Border#Line, Thumb.edge:pressed /template/ Border#Line"><Setter Property="Background" Value="{StaticResource Accent}" /></Style>
         <Style Selector="Grid.run.left"><Setter Property="Opacity" Value="0.4" /></Style>
         <Style Selector="TextBlock.soft"><Setter Property="Foreground" Value="{StaticResource Muted}" /></Style>
         <Style Selector="TextBlock.busy"><Setter Property="Foreground" Value="{StaticResource AccentText}" /></Style>
@@ -39,7 +52,8 @@
         </Style>
     </UserControl.Styles>
 
-    <Border Classes="well" Margin="24,0,24,16" ClipToBounds="True">
+    <Panel Margin="24,0,24,16">
+    <Border Classes="well" ClipToBounds="True">
         <StackPanel>
             <Button x:Name="RunnersHead" Classes="head" Command="{Binding ToggleCommand}" ToolTip.Tip="Show or hide the runners">
                 <DockPanel>
@@ -86,7 +100,7 @@
                 </DockPanel>
             </Border>
 
-            <!-- One height whatever is in it, so the list above never moves. -->
+            <!-- As tall as it was dragged whatever is in it, so the list above never moves by itself. -->
             <Grid x:Name="RunnersLists" IsVisible="{Binding ShowLists}" ColumnDefinitions="300,*" RowDefinitions="30,192">
                 <Border Grid.ColumnSpan="2" Grid.RowSpan="2" BorderBrush="{StaticResource Raised}" BorderThickness="0,1,0,0" IsHitTestVisible="False" />
                 <Border Grid.RowSpan="2" BorderBrush="{StaticResource Raised}" BorderThickness="0,0,1,0" IsHitTestVisible="False" />
@@ -102,14 +116,7 @@
                                             <TextBlock DockPanel.Dock="Right" Classes="soft" Classes.busy="{Binding IsBusy}" FontSize="13" Text="{Binding Status}" />
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
-                                        <ItemsControl ItemsSource="{Binding Tags}">
-                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="x:String">
-                                                    <Border Classes="pill quiet" Margin="0"><TextBlock Text="{Binding}" /></Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <v:FitPanel Items="{Binding Tags}" Pills="True" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -118,7 +125,7 @@
                 </ScrollViewer>
                 <TextBlock x:Name="NoRunners" Grid.Row="1" Classes="quiet" Margin="14,10" Text="{Binding NoRunnersText}" IsHitTestVisible="False" />
 
-                <Grid Grid.Column="1" ColumnDefinitions="110,*,*,130,70,104" Margin="14,0">
+                <Grid Grid.Column="1" ColumnDefinitions="110,*,*,1.4*,70,104" Margin="14,0">
                     <TextBlock Classes="label" Text="STATUS" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Classes="label" Text="PROJECT" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Classes="label" Text="WORKFLOW" VerticalAlignment="Center" />
@@ -128,7 +135,7 @@
                 <ListBox x:Name="RunList" Grid.Row="1" Grid.Column="1" Classes="runs" ItemsSource="{Binding Runs}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:RunRowViewModel">
-                            <Grid Classes="run" Classes.left="{Binding HasLeft}" ColumnDefinitions="110,*,*,130,70,104" Background="Transparent" Tapped="RunTapped">
+                            <Grid Classes="run" Classes.left="{Binding HasLeft}" ColumnDefinitions="110,*,*,1.4*,70,104" Background="Transparent" Tapped="RunTapped">
                                 <Grid.ContextMenu>
                                     <ContextMenu>
                                         <MenuItem Header="Open on GitHub" Click="OpenClicked" />
@@ -142,7 +149,7 @@
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="{Binding Project}" FontWeight="SemiBold" Margin="0,0,10,0" ToolTip.Tip="{Binding About}" />
                                 <TextBlock Grid.Column="2" Classes="soft" Text="{Binding Workflow}" Margin="0,0,10,0" ToolTip.Tip="{Binding About}" />
-                                <TextBlock Grid.Column="3" Text="{Binding Runner}" ToolTip.Tip="{Binding AllRunners}" />
+                                <v:FitPanel Grid.Column="3" Items="{Binding Runners}" ToolTip.Tip="{Binding AllRunners}" />
                                 <TextBlock Grid.Column="4" Classes="number soft" Text="{Binding Time}" />
                                 <Button Grid.Column="5" Classes="small act" Classes.kill="{Binding Run.IsActive}" MinHeight="24" Content="{Binding ButtonText}" IsVisible="{Binding HasButton}" IsEnabled="{Binding CanAct}"
                                         Click="ActClicked" HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -151,7 +158,12 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <TextBlock Grid.Row="1" Grid.Column="1" Classes="quiet" Margin="14,10" Text="{Binding NoRunsText}" IsHitTestVisible="False" />
+                <Thumb x:Name="MiddleEdge" Grid.RowSpan="2" Classes="edge down" Width="10" Margin="0,0,-5,0" HorizontalAlignment="Right" Cursor="SizeWestEast"
+                       ToolTip.Tip="Drag to resize. Double-click for the usual size." ToolTip.ShowDelay="900" />
             </Grid>
         </StackPanel>
     </Border>
+    <Thumb x:Name="TopEdge" Classes="edge across" Height="8" Margin="12,0" VerticalAlignment="Top" Cursor="SizeNorthSouth" IsVisible="{Binding ShowLists}"
+           ToolTip.Tip="Drag to resize. Double-click for the usual size." ToolTip.ShowDelay="900" />
+    </Panel>
 </UserControl>

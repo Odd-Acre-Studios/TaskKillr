@@ -13,7 +13,7 @@ public sealed class SettingsAndTextTests
         {
             Window = new WindowPlacement(-1700, 100, 1200, 800, Maximized: true), OpenPage = "Unity", RefreshSeconds = 30, SortBy = SortColumn.Memory,
             SortDescending = false, ShowGames = false, ProjectFolders = [@"D:\Builds"], ExtraPrograms = ["node", "python"],
-            ShowRunners = false, RunnersOpen = false,
+            ShowRunners = false, RunnersOpen = false, RunnersHeight = 320, RunnersWidth = 250,
         };
         AppSettings.FromJson(settings.ToJson()).Should().BeEquivalentTo(settings);
     }
@@ -23,7 +23,7 @@ public sealed class SettingsAndTextTests
     [InlineData("[]")]
     [InlineData("null")]
     [InlineData("""{"sortBy":"Nonsense"}""")]
-    [InlineData("""{"page":70,"refreshSeconds":0,"projectFolders":null,"window":{"x":1,"y":2,"width":0,"height":700}}""")]
+    [InlineData("""{"page":70,"refreshSeconds":0,"runnersHeight":-5,"runnersWidth":9,"projectFolders":null,"window":{"x":1,"y":2,"width":0,"height":700}}""")]
     public void UnusableSettingsBecomeTheDefaults(string json) =>
         AppSettings.FromJson(json).Should().BeEquivalentTo(AppSettings.Default);
 

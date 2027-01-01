@@ -3,26 +3,16 @@ using TaskKillr.Core.Runners;
 
 namespace TaskKillr.App.ViewModels;
 
-/// <summary>A runner and the tags that fit beside each other.</summary>
+/// <summary>A runner and the tags that set it apart.</summary>
 public sealed class RunnerRowViewModel(Runner runner)
 {
-    /// <summary>Roughly what a row has room for, in letters; each pill's padding counts as three.</summary>
-    private const int Room = 36;
-
     public string Name { get; } = runner.Name;
     public string Status { get; } = !runner.Online ? "Offline" : runner.Busy ? "Busy" : "Idle";
     public bool IsBusy { get; } = runner is { Online: true, Busy: true };
     public bool IsIdle { get; } = runner is { Online: true, Busy: false };
     public bool IsOffline { get; } = !runner.Online;
-    public IReadOnlyList<string> Tags { get; } = Fit(RunList.Telling(runner.Tags));
+    public IReadOnlyList<string> Tags { get; } = RunList.Telling(runner.Tags);
     public string AllTags { get; } = string.Join(", ", runner.Tags);
-
-    private static IReadOnlyList<string> Fit(IReadOnlyList<string> tags)
-    {
-        int used = 0;
-        int shown = tags.TakeWhile(t => (used += t.Length + 3) <= Room).Count();
-        return shown == tags.Count ? tags : [.. tags.Take(shown), $"+{tags.Count - shown}"];
-    }
 }
 
 /// <summary>One run in the panel.</summary>
@@ -53,7 +43,9 @@ public sealed partial class RunRowViewModel : ObservableObject
     public bool CanRerunAll => !Run.IsActive;
 
     [ObservableProperty] public partial string StatusTip { get; private set; } = "";
-    [ObservableProperty] public partial string Runner { get; private set; } = "";
+
+    /// <summary>The runners it is on, or a dash.</summary>
+    [ObservableProperty] public partial IReadOnlyList<string> Runners { get; private set; } = [];
     [ObservableProperty] public partial string AllRunners { get; private set; } = "";
     [ObservableProperty] public partial string Time { get; private set; } = "";
 
@@ -80,7 +72,7 @@ public sealed partial class RunRowViewModel : ObservableObject
         Run = run;
         HasLeft = false;
         StatusTip = run.WaitingFor(runners) ?? (run.IsActive ? $"Started {run.Started.ToLocalTime():t}" : $"Finished {run.Updated.ToLocalTime():t}");
-        Runner = run.Runners.Count switch { 0 => "–", 1 => run.Runners[0], int n => $"{run.Runners[0]} +{n - 1}" };
+        Runners = run.Runners is { Count: > 0 } named ? named : ["–"];
         AllRunners = run.Runners.Count == 0 ? "No runner yet" : string.Join(", ", run.Runners);
         Time = Short(run.Length(now));
         // GitHub can take a while to act, or never do it: the button comes back after two minutes.

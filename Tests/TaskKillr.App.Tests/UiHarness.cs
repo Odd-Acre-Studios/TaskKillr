@@ -101,13 +101,27 @@ internal sealed class UiHarness : IDisposable
         Settle();
     }
 
+    public void Drag(Control control, double x, double y)
+    {
+        PointAt(control);
+        Point from = Center(control);
+        Window.MouseDown(from, MouseButton.Left, RawInputModifiers.None);
+        for (int step = 1; step <= 4; step++)
+        {
+            Window.MouseMove(from + new Point(x, y) * (step / 4d), RawInputModifiers.LeftMouseButton);
+            Settle();
+        }
+        Window.MouseUp(from + new Point(x, y), MouseButton.Left, RawInputModifiers.None);
+        Settle();
+    }
+
     public Control RowOf(int id) => Window.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is ProcessRowViewModel row && row.Id == id);
 
     public Button KillButton(int id) => RowOf(id).GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("kill"));
 
     public T Named<T>(string name) where T : Control => Window.GetVisualDescendants().OfType<T>().First(c => c.Name == name);
 
-    private Point Center(Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), Window)!.Value;
+    public Point Center(Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), Window)!.Value;
 
     public void Dispose()
     {
