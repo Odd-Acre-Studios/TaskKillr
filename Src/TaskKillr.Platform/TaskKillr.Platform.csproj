@@ -5,14 +5,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
-  <!--
-    Where installed copies look for updates. The release job in ci.yml passes the repository it runs in, so no
-    address is written in the source; a local build has none, and its updates are off.
-  -->
-  <ItemGroup Condition="'$(UpdateRepositoryUrl)' != ''">
-    <AssemblyMetadata Include="UpdateRepositoryUrl" Value="$(UpdateRepositoryUrl)" />
-  </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Velopack" />
     <ProjectReference Include="..\TaskKillr.Core\TaskKillr.Core.csproj" />

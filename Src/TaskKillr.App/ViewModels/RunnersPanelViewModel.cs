@@ -66,7 +66,7 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
     /// <summary>Said beside the heading when the lists are out of date.</summary>
     [ObservableProperty] public partial string Stale { get; private set; } = "";
 
-    public bool IsOpen => _host.Settings.RunnersOpen && !MakeRoom;
+    public bool IsOpen => _host.Settings.Current.RunnersOpen && !MakeRoom;
 
     // Only these three take the lists' place; while GitHub can't be reached the last ones stay.
     private bool IsBlocked => Problem is GitHubProblem.NotInstalled or GitHubProblem.SignedOut or GitHubProblem.NeedsPermission;
@@ -120,8 +120,8 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
     /// <summary>The size the lists were dragged to. What shows can be less, in a small window.</summary>
     public Size ListSize
     {
-        get => new(_host.Settings.RunnersWidth, _host.Settings.RunnersHeight);
-        set => _host.UpdateSettings(s => s with { RunnersWidth = Math.Round(value.Width), RunnersHeight = Math.Round(value.Height) });
+        get => new(_host.Settings.Current.RunnersWidth, _host.Settings.Current.RunnersHeight);
+        set => _host.Settings.Change(s => s with { RunnersWidth = Math.Round(value.Width), RunnersHeight = Math.Round(value.Height) });
     }
 
     /// <summary>The heading: opens or closes the panel.</summary>
@@ -129,7 +129,7 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
     private void Toggle()
     {
         bool open = !IsOpen;
-        _host.UpdateSettings(s => s with { RunnersOpen = open });
+        _host.Settings.Change(s => s with { RunnersOpen = open });
         HoldOrder = false;
         if (open && MakeRoom)
             _closeDetails();
@@ -157,7 +157,7 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
         {
             using var pause = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _pause = pause;
-            if (wanted() && _host.Settings.ShowRunners)
+            if (wanted() && _host.Settings.Current.ShowRunners)
                 await ReadAsync(cancellationToken);
             await Task.Delay(Pace, _host.Time, pause.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             _pause = new CancellationTokenSource();

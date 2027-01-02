@@ -13,6 +13,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="TaskKillr.App.Tests" />
+    <!-- Where installed copies look for updates. ci.yml passes the repository it runs in, so no address is written in the source. -->
+    <AssemblyMetadata Include="AppRepositoryUrl" Value="$(UpdateRepositoryUrl)" />
     <AvaloniaResource Include="Assets\icon.ico" />
     <AvaloniaResource Include="Assets\icon.png" />
     <AvaloniaResource Include="Assets\Fonts\*.ttf" />

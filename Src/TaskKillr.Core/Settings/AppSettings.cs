@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 namespace TaskKillr.Core.Settings;
 
 public enum SortColumn
@@ -17,27 +14,17 @@ public enum SortColumn
     Project,
 }
 
-public interface ISettingsStore
-{
-    AppSettings Load();
-
-    /// <summary>False if the disk refused.</summary>
-    bool Save(AppSettings settings);
-}
-
 /// <summary>What TaskKillr remembers between runs: <c>settings.json</c>, readable and editable by hand.</summary>
-public sealed record AppSettings
+public sealed record AppSettings : ISettings<AppSettings>
 {
     public static readonly AppSettings Default = new();
 
     public static readonly IReadOnlyList<int> RefreshChoices = [2, 30, 60];
 
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter() },
-    };
+    public static int CurrentVersion => 1;
+
+    /// <summary>Files written by 0.2.1 and earlier have none, and are the same as version 1.</summary>
+    public int Version { get; init; } = CurrentVersion;
 
     /// <summary>Where the window was, on which monitor, and whether it was maximized.</summary>
     public WindowPlacement? Window { get; init; }
@@ -72,29 +59,16 @@ public sealed record AppSettings
     /// <summary>How wide the runners are, beside the runs.</summary>
     public double RunnersWidth { get; init; } = 300;
 
-    public string ToJson() => JsonSerializer.Serialize(this, Options);
-
-    /// <summary>Reads settings; anything unreadable or out of range becomes its default.</summary>
-    public static AppSettings FromJson(string json)
+    /// <summary>The same settings with anything out of range put back to its default.</summary>
+    public AppSettings Checked() => this with
     {
-        AppSettings read;
-        try
-        {
-            read = JsonSerializer.Deserialize<AppSettings>(json, Options) ?? Default;
-        }
-        catch (JsonException)
-        {
-            return Default;
-        }
-        return read with
-        {
-            Window = WindowPlacementRules.Normalize(read.Window),
-            RefreshSeconds = RefreshChoices.Contains(read.RefreshSeconds) ? read.RefreshSeconds : Default.RefreshSeconds,
-            SortBy = Enum.IsDefined(read.SortBy) ? read.SortBy : Default.SortBy,
-            RunnersHeight = read.RunnersHeight is >= 96 and <= 4000 ? read.RunnersHeight : Default.RunnersHeight,
-            RunnersWidth = read.RunnersWidth is >= 180 and <= 4000 ? read.RunnersWidth : Default.RunnersWidth,
-            ProjectFolders = read.ProjectFolders ?? [],
-            ExtraPrograms = read.ExtraPrograms ?? [],
-        };
-    }
+        Version = CurrentVersion,
+        Window = WindowPlacementRules.Normalize(Window),
+        RefreshSeconds = RefreshChoices.Contains(RefreshSeconds) ? RefreshSeconds : Default.RefreshSeconds,
+        SortBy = Enum.IsDefined(SortBy) ? SortBy : Default.SortBy,
+        RunnersHeight = RunnersHeight is >= 96 and <= 4000 ? RunnersHeight : Default.RunnersHeight,
+        RunnersWidth = RunnersWidth is >= 180 and <= 4000 ? RunnersWidth : Default.RunnersWidth,
+        ProjectFolders = ProjectFolders ?? [],
+        ExtraPrograms = ExtraPrograms ?? [],
+    };
 }

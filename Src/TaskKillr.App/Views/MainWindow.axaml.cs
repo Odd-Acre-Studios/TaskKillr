@@ -30,7 +30,7 @@ public sealed partial class MainWindow : Window
 
     public void RestorePlacement()
     {
-        if (Host is not { } host || WindowPlacementRules.Restore(host.Settings.Window, Areas(), MinWidth, MinHeight) is not { } place)
+        if (Host is not { } host || WindowPlacementRules.Restore(host.Settings.Current.Window, Areas(), MinWidth, MinHeight) is not { } place)
             return;
         _placing = true;
         try
@@ -59,7 +59,7 @@ public sealed partial class MainWindow : Window
             _ => null, // minimized: keep what's saved
         };
         if (place is not null)
-            host.UpdateSettings(s => s with { Window = place });
+            host.Settings.Change(s => s with { Window = place });
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

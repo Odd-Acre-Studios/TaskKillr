@@ -5,10 +5,25 @@ owner's machines or private projects is left out.
 
 ## Open bugs
 
-- [ ] **The release check takes any error for "not released yet"** (found 2027-01-01). In `.github/workflows/ci.yml`, the step that runs
-  `gh release view` hides its output and treats every failure as "no such release". If GitHub can't be reached for a moment, the job builds
-  a version that is already out. Carry on only when the error is "release not found"; for any other error, print it and stop. Keep the
-  step's other rules, and check the file with actionlint.
+None known.
+
+## Fixed, not released yet
+
+Written 2027-01-01. The version is still 0.2.1, so none of this reaches anyone before the next release.
+
+- **The release check** took any error for "not released yet". Now only "release not found" counts, and anything else stops the job.
+- **CI** never stops a running build for a newer one, and a waiting one is replaced (`concurrency` in `ci.yml`).
+- **A damaged settings file** became the defaults without a word. Now it is kept as `settings.json.unreadable-<time>`, and a message says so.
+- **A second launch could end the open app before it saved**, when an update was waiting: `SetAutoApplyOnStartup(false)`. "Restart and install"
+  now closes the window the normal way, saves, and only then installs.
+- **Part of a user name with a space** got into the log.
+
+## To do
+
+- [ ] **A waiting build gives way to a newer one.** GitHub doesn't replace a run that only waits for a free runner. The step "Give way to a newer
+  waiting run" comes with the `ci.yml` of `avalonia-template`.
+- [ ] **The shared app standard**: move the app onto `avalonia-template`, part by part (its `Parts/README.md` says how). Taken so far: `logs`,
+  `settings` and `updates`.
 
 ## Where the work stands
 

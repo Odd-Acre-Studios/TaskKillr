@@ -247,8 +247,22 @@ public sealed class WindowTests
         ui.Updater.Offered = "9.9.9";
         ui.ViewModel.Settings.CheckForUpdatesCommand.Execute(null);
         ui.Settle();
+        bool closed = false;
+        ui.Window.Closed += (_, _) => closed = true;
         ui.Click(ui.Named<Button>("InstallUpdateButton"));
-        ui.Updater.Restarted.Should().BeTrue();
+        closed.Should().BeTrue("the window closes the normal way");
+        ui.Updater.Installs.Should().BeEmpty("everything is saved first");
+        ui.Running.Dispose();
+        ui.Updater.Installs.Should().Equal(true);
+    });
+
+    [Fact]
+    public Task DamagedSettingsAreKeptAndToldToTheUser() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
+        ui.Named<TextBlock>("KillText").Text.Should().Contain("settings.json.unreadable-20270101T120000Z");
+        ui.Click(ui.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "Dismiss"));
+        ui.Named<Border>("KillBar").IsVisible.Should().BeFalse();
     });
 
     /// <summary>Draws the pages for a person to look at, when TASKKILLR_SHOTS names a folder.</summary>
@@ -271,6 +285,10 @@ public sealed class WindowTests
         Shoot("dotnet");
         ui.ViewModel.SelectedPage = ui.ViewModel.Settings;
         Shoot("settings");
+        using var damaged = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
+        damaged.Settle();
+        using (var file = File.Create(Path.Combine(folder, "settings-damaged.png")))
+            damaged.Window.CaptureRenderedFrame()!.Save(file, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
 
         void Shoot(string name)
         {

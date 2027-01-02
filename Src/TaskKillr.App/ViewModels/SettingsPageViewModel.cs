@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TaskKillr.App.Services;
+using TaskKillr.Core;
 using TaskKillr.Core.Settings;
 using TaskKillr.Core.Updates;
 
@@ -18,21 +19,21 @@ public sealed partial class SettingsPageViewModel : PageViewModel
         _host = host;
         _paceChanged = paceChanged;
         _runnersChanged = runnersChanged;
-        AppSettings s = host.Settings;
+        AppSettings s = host.Settings.Current;
         RefreshSeconds = s.RefreshSeconds;
         ShowGames = s.ShowGames;
         ShowRunners = s.ShowRunners;
         ProjectFolders = string.Join(Environment.NewLine, s.ProjectFolders);
         ExtraPrograms = string.Join(", ", s.ExtraPrograms);
-        Update = UpdateStatusText.From(host.Updates.State);
-        host.Updates.StateChanged += state => Update = UpdateStatusText.From(state);
+        Update = UpdateText.For(host.Updates.State);
+        host.Updates.Changed += state => Update = UpdateText.For(state);
     }
 
     public IReadOnlyList<int> RefreshChoices => AppSettings.RefreshChoices;
 
-    public string VersionText => "TaskKillr " + AppHost.Version + (_host.DevCopy ? " (dev copy)" : "");
+    public string VersionText => "TaskKillr " + AppHost.Version + (_host.Copy == Copy.Dev ? " (dev copy)" : "");
 
-    public bool CanOpenLogs => _host.LogsFolder is not null;
+    public bool CanOpenLogs => _host.Paths?.Logs is not null;
 
     [ObservableProperty] public partial int RefreshSeconds { get; set; }
     [ObservableProperty] public partial bool ShowGames { get; set; }
@@ -44,19 +45,19 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     /// <summary>Program names, separated by commas or lines.</summary>
     [ObservableProperty] public partial string ExtraPrograms { get; set; }
 
-    [ObservableProperty] public partial UpdateStatusText Update { get; private set; }
+    [ObservableProperty] public partial UpdateText Update { get; private set; }
 
     partial void OnRefreshSecondsChanged(int value)
     {
-        _host.UpdateSettings(s => s with { RefreshSeconds = value });
+        _host.Settings.Change(s => s with { RefreshSeconds = value });
         _paceChanged();
     }
 
-    partial void OnShowGamesChanged(bool value) => _host.UpdateSettings(s => s with { ShowGames = value });
+    partial void OnShowGamesChanged(bool value) => _host.Settings.Change(s => s with { ShowGames = value });
 
     partial void OnShowRunnersChanged(bool value)
     {
-        _host.UpdateSettings(s => s with { ShowRunners = value });
+        _host.Settings.Change(s => s with { ShowRunners = value });
         _runnersChanged();
     }
 
@@ -66,8 +67,8 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     private void Save(string[] list, Func<AppSettings, IReadOnlyList<string>> current, Func<AppSettings, string[], AppSettings> with)
     {
-        if (!current(_host.Settings).SequenceEqual(list))
-            _host.UpdateSettings(s => with(s, list));
+        if (!current(_host.Settings.Current).SequenceEqual(list))
+            _host.Settings.Change(s => with(s, list));
     }
 
     private static string[] Split(string? text, params char[] at) =>
@@ -77,12 +78,12 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     private Task CheckForUpdatesAsync() => _host.Updates.CheckAsync();
 
     [RelayCommand]
-    private void InstallUpdate() => _host.Updates.Install();
+    private void InstallUpdate() => _host.Updates.RestartAndInstall();
 
     [RelayCommand]
     private void OpenLogs()
     {
-        if (_host.LogsFolder is { } folder)
+        if (_host.Paths?.Logs is { } folder)
             Platform.ShellOpen.Folder(folder);
     }
 }

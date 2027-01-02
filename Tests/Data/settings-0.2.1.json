@@ -1,0 +1,25 @@
+{
+  "window": {
+    "x": -1700,
+    "y": 100,
+    "width": 1420,
+    "height": 760,
+    "maximized": true
+  },
+  "openPage": "Unity",
+  "refreshSeconds": 30,
+  "sortBy": "Memory",
+  "sortDescending": false,
+  "showGames": false,
+  "projectFolders": [
+    "D:\\Builds"
+  ],
+  "extraPrograms": [
+    "node",
+    "python"
+  ],
+  "showRunners": true,
+  "runnersOpen": false,
+  "runnersHeight": 320,
+  "runnersWidth": 250
+}

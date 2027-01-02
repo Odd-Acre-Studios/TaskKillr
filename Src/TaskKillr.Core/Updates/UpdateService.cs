@@ -2,113 +2,96 @@ using TaskKillr.Core.Diagnostics;
 
 namespace TaskKillr.Core.Updates;
 
-/// <summary>Update states.</summary>
-public enum UpdateStatus
-{
-    /// <summary>Not an installed copy (a dev copy): there is no feed to check.</summary>
-    Disabled,
-    Idle,
-    Checking,
-    NotAvailable,
-    Available,
-    Downloading,
-    Downloaded,
-    Error,
-}
-
-/// <param name="Version">The offered version, when known.</param>
-/// <param name="Percent">Download progress 0-100 while downloading.</param>
-/// <param name="Error">The last error, redacted.</param>
-public sealed record UpdateState(UpdateStatus Status, string? Version = null, int? Percent = null, string? Error = null);
-
-/// <summary>The installer's update feed (Velopack in the app, a fake in tests).</summary>
+/// <summary>Where updates come from: Velopack in the app, a script in tests.</summary>
 public interface IUpdater
 {
-    /// <summary>False for dev copies, which have nothing to update.</summary>
+    /// <summary>False for any copy that wasn't installed. Those never update.</summary>
     bool IsInstalled { get; }
 
-    /// <summary>The newer version on the feed, or null when this one is current.</summary>
+    /// <summary>The newer version, or null when this is the newest.</summary>
     Task<string?> CheckAsync(CancellationToken cancellationToken);
 
-    /// <summary>Downloads the version <see cref="CheckAsync"/> found.</summary>
+    /// <summary>Downloads what the check found, telling the percentage as it goes.</summary>
     Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken);
 
-    /// <summary>Exits, applies the downloaded update and starts the new version.</summary>
-    void ApplyAndRestart();
-
-    /// <summary>Applies the downloaded update once this process has exited, without restarting.</summary>
-    void ApplyOnExit();
+    /// <summary>Installs the download once this program has ended by itself, and starts the app again if asked.</summary>
+    void InstallAfterExit(bool restart);
 }
 
+public enum UpdateStatus
+{
+    Off,
+    Waiting,
+    Checking,
+    UpToDate,
+    Downloading,
+    Ready,
+    Failed,
+}
+
+public sealed record UpdateState(UpdateStatus Status, string? Version = null, int Percent = 0);
+
 /// <summary>
-/// Updates on Velopack: check shortly after launch and hourly, download in the
-/// background, install on quit, and let the user restart into it sooner from the banner or tray.
+/// Checks shortly after the start and then every hour, downloads in the background, and installs when the app quits. Use it from
+/// the UI thread; it reports back there.
 /// </summary>
-/// <remarks>
-/// Runs on the UI thread: <see cref="Start"/> captures its context,
-/// and timer callbacks post back to it. It waits a
-/// few seconds so the check does not compete with startup.
-/// </remarks>
 public sealed class UpdateService(IUpdater updater, TimeProvider time, DiagLog log) : IDisposable
 {
-    public static readonly TimeSpan FirstCheckDelay = TimeSpan.FromSeconds(5);
-    public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
+    public static readonly TimeSpan FirstCheck = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(1);
 
     private readonly CancellationTokenSource _stop = new();
     private ITimer? _timer;
     private bool _busy;
+    private bool _restart;
 
-    public UpdateState State { get; private set; } = new(UpdateStatus.Idle);
+    public UpdateState State { get; private set; } = new(updater.IsInstalled ? UpdateStatus.Waiting : UpdateStatus.Off);
 
-    public event Action<UpdateState>? StateChanged;
+    public event Action<UpdateState>? Changed;
 
-    public bool IsDownloaded => State.Status == UpdateStatus.Downloaded;
+    /// <summary>The app should close the normal way now, so everything is saved. It comes back by itself.</summary>
+    public event Action? QuitRequested;
 
-    /// <summary>Starts the schedule, or reports <see cref="UpdateStatus.Disabled"/> for a dev build.</summary>
     public void Start()
     {
-        if (!updater.IsInstalled)
+        if (State.Status == UpdateStatus.Off)
         {
-            Set(new UpdateState(UpdateStatus.Disabled));
-            log.UpdatesDisabled();
+            log.UpdatesOff();
             return;
         }
-        SynchronizationContext? loop = SynchronizationContext.Current;
-        _timer = time.CreateTimer(_ => Post(loop, () => _ = CheckAsync()), null, FirstCheckDelay, CheckInterval);
+        SynchronizationContext? ui = SynchronizationContext.Current;
+        _timer = time.CreateTimer(_ => Post(ui, () => _ = CheckAsync()), null, FirstCheck, CheckEvery);
     }
 
-    /// <summary>Checks now (the tray's "Check for updates"), downloading what it finds.</summary>
+    /// <summary>Checks now and downloads what it finds. Does nothing while busy or once an update is ready.</summary>
     public async Task CheckAsync()
     {
-        // One check or download at a time, and nothing more to fetch once an update is ready.
-        if (State.Status == UpdateStatus.Disabled || _busy || IsDownloaded || _stop.IsCancellationRequested)
+        if (_busy || State.Status is UpdateStatus.Off or UpdateStatus.Ready || _stop.IsCancellationRequested)
             return;
         _busy = true;
         try
         {
             Set(new UpdateState(UpdateStatus.Checking));
-            string? version = await updater.CheckAsync(_stop.Token);
-            if (version is null)
+            if (await updater.CheckAsync(_stop.Token) is not { } version)
             {
-                Set(new UpdateState(UpdateStatus.NotAvailable));
+                Set(new UpdateState(UpdateStatus.UpToDate));
                 return;
             }
             log.UpdateFound(version);
-            Set(new UpdateState(UpdateStatus.Available, version));
-            SynchronizationContext? loop = SynchronizationContext.Current;
-            await updater.DownloadAsync(p => Post(loop, () => Progress(version, p)), _stop.Token);
-            Set(new UpdateState(UpdateStatus.Downloaded, version));
-            log.UpdateDownloaded(version);
+            Set(new UpdateState(UpdateStatus.Downloading, version));
+            SynchronizationContext? ui = SynchronizationContext.Current;
+            await updater.DownloadAsync(percent => Post(ui, () => ShowProgress(version, percent)), _stop.Token);
+            Set(new UpdateState(UpdateStatus.Ready, version));
+            log.UpdateReady(version);
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)
         {
-            // Shutting down.
+            // The app is closing.
         }
-        catch (Exception ex)
+        catch (Exception error)
         {
-            string error = log.Redactor.Redact(ex.Message);
-            Set(new UpdateState(UpdateStatus.Error, Error: error));
             log.UpdateFailed(error);
+            Set(new UpdateState(UpdateStatus.Failed));
         }
         finally
         {
@@ -116,26 +99,27 @@ public sealed class UpdateService(IUpdater updater, TimeProvider time, DiagLog l
         }
     }
 
-    /// <summary>Restarts into the downloaded update ("Restart &amp; install"); ignored before then.</summary>
-    public void Install()
+    /// <summary>Closes the app, installs the update and starts it again. Does nothing unless one is ready.</summary>
+    public void RestartAndInstall()
     {
-        if (!IsDownloaded)
+        if (State.Status != UpdateStatus.Ready)
             return;
-        log.UpdateInstalling(State.Version ?? "?");
-        updater.ApplyAndRestart();
+        log.UpdateInstalling(State.Version!);
+        _restart = true;
+        QuitRequested?.Invoke();
     }
 
-    /// <summary>Call when the app quits: a downloaded update installs then.</summary>
+    /// <summary>Call it last, when the app is closing: a downloaded update installs after that.</summary>
     public void OnQuit()
     {
-        if (IsDownloaded)
-            updater.ApplyOnExit();
+        if (State.Status == UpdateStatus.Ready)
+            updater.InstallAfterExit(_restart);
     }
 
-    private void Progress(string version, int percent)
+    /// <summary>Progress can arrive late, and must not undo "ready".</summary>
+    private void ShowProgress(string version, int percent)
     {
-        // A late progress tick must not undo Downloaded or an error.
-        if (State.Status is UpdateStatus.Available or UpdateStatus.Downloading)
+        if (State.Status == UpdateStatus.Downloading)
             Set(new UpdateState(UpdateStatus.Downloading, version, Math.Clamp(percent, 0, 100)));
     }
 
@@ -144,22 +128,21 @@ public sealed class UpdateService(IUpdater updater, TimeProvider time, DiagLog l
         if (state == State)
             return;
         State = state;
-        StateChanged?.Invoke(state);
+        Changed?.Invoke(state);
     }
 
-    private static void Post(SynchronizationContext? loop, Action action)
+    private static void Post(SynchronizationContext? ui, Action action)
     {
-        if (loop is null)
+        if (ui is null)
             action();
         else
-            loop.Post(_ => action(), null);
+            ui.Post(_ => action(), null);
     }
 
     public void Dispose()
     {
         _timer?.Dispose();
-        _timer = null;
-        // Canceled, not disposed: a check still unwinding reads its token.
+        // Not disposed: a check that is still ending reads its token.
         _stop.Cancel();
     }
 }

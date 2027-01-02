@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TaskKillr.App.Services;
+using TaskKillr.Core.Diagnostics;
 using TaskKillr.Core.Processes;
 using TaskKillr.Core.Settings;
 
@@ -51,8 +52,8 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
         }
     }
 
-    public SortColumn SortBy => host.Settings.SortBy;
-    public bool SortDescending => host.Settings.SortDescending;
+    public SortColumn SortBy => host.Settings.Current.SortBy;
+    public bool SortDescending => host.Settings.Current.SortDescending;
 
     public void Show(IReadOnlyList<TrackedProcess> all)
     {
@@ -104,7 +105,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
     [RelayCommand]
     private void Sort(SortColumn column)
     {
-        host.UpdateSettings(s => s with
+        host.Settings.Change(s => s with
         {
             SortBy = column,
             SortDescending = s.SortBy == column ? !s.SortDescending : column is not (SortColumn.Name or SortColumn.Project or SortColumn.Id or SortColumn.Ports),
@@ -127,7 +128,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
     private Task KillOnlyAsync(ProcessRowViewModel? row) => row is { CanKill: true } ? kill(row, false) : Task.CompletedTask;
 
     public string Describe(ProcessRowViewModel row) =>
-        Format.ForAgent(row.Tracked, host.Time.GetUtcNow().UtcDateTime, host.Log.Redactor.HideSecrets);
+        Format.ForAgent(row.Tracked, host.Time.GetUtcNow().UtcDateTime, LogRedactor.HideSecrets);
 
     private void Arrange(bool force = false)
     {

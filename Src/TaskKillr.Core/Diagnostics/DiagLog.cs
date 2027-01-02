@@ -1,11 +1,5 @@
 namespace TaskKillr.Core.Diagnostics;
 
-/// <summary>Where diagnostic lines go (the app's log file). Lines arrive already redacted.</summary>
-public interface IDiagSink
-{
-    void Write(DiagLevel level, string scope, string message);
-}
-
 public enum DiagLevel
 {
     Info,
@@ -13,42 +7,53 @@ public enum DiagLevel
     Error,
 }
 
-/// <summary>
-/// Every line TaskKillr logs, as a typed method: the text lives here and nowhere else, and all of it passes through the
-/// <see cref="LogRedactor"/>. Command lines are never logged, since they can carry anything.
-/// </summary>
-public sealed class DiagLog(IDiagSink sink, LogRedactor redactor)
+/// <summary>Where log lines go: the log file, or memory in tests. Secrets are already removed.</summary>
+public interface IDiagSink
 {
-    public LogRedactor Redactor => redactor;
+    void Write(DiagLevel level, string scope, string message);
+}
 
-    public void AppStarted(string version, bool devCopy) =>
-        Emit(DiagLevel.Info, "App", "TaskKillr " + version + (devCopy ? " started (dev copy)" : " started"));
+/// <summary>
+/// Everything the app writes to its log, each line as its own method, so no line can skip the redactor. An app adds its own
+/// lines in a second file of this class.
+/// </summary>
+public sealed partial class DiagLog(IDiagSink sink)
+{
+    public void AppStarted(string version, string copy) => Emit(DiagLevel.Info, "App", $"version {version} started ({copy})");
 
     public void AppStopped() => Emit(DiagLevel.Info, "App", "stopped");
 
-    public void Crashed(string where, Exception error) => Emit(DiagLevel.Error, "Crash", where + ": " + error);
+    public void SettingsUnreadable(string reason, string? keptAs) => Emit(DiagLevel.Warn, "Settings",
+        $"the file can't be used, started with the defaults; {(keptAs is null ? "it couldn't be renamed, so nothing is saved this time" : "kept as " + keptAs)}; {reason}");
 
-    public void SettingsSaveFailed() => Emit(DiagLevel.Warn, "Settings", "could not write settings.json");
+    public void SettingsNotSaved(Exception error) => Emit(DiagLevel.Warn, "Settings", "not saved: " + error.Message);
 
-    public void ReadFailed(Exception error) => Emit(DiagLevel.Warn, "Processes", "could not read the process list: " + error.Message);
+    public void UpdatesOff() => Emit(DiagLevel.Info, "Updates", "not an installed copy, so updates are off");
 
-    public void Kill(string report, bool succeeded, bool elevated) =>
-        Emit(succeeded ? DiagLevel.Info : DiagLevel.Warn, "Kill", report + (elevated ? " (elevated)" : ""));
+    public void UpdateFound(string version) => Emit(DiagLevel.Info, "Updates", $"found {version}, downloading");
 
-    public void RunnersFailed(string problem) => Emit(DiagLevel.Warn, "Runners", "could not read GitHub: " + problem);
+    public void UpdateReady(string version) => Emit(DiagLevel.Info, "Updates", $"{version} is downloaded and installs on quit");
 
-    public void RunAction(string action, long run, bool succeeded) =>
-        Emit(succeeded ? DiagLevel.Info : DiagLevel.Warn, "Runners", $"{action} run {run}: {(succeeded ? "asked" : "refused")}");
+    public void UpdateInstalling(string version) => Emit(DiagLevel.Info, "Updates", $"restarting into {version}");
 
-    public void UpdatesDisabled() => Emit(DiagLevel.Info, "Updates", "not an installed copy; updates are off");
+    public void UpdateFailed(Exception error) => Emit(DiagLevel.Warn, "Updates", "failed: " + error.Message);
 
-    public void UpdateFound(string version) => Emit(DiagLevel.Info, "Updates", "found v" + version + "; downloading");
+    public void StartWithWindowsFailed(Exception error) => Emit(DiagLevel.Warn, "App", "Start with Windows couldn't be changed: " + error.Message);
 
-    public void UpdateDownloaded(string version) => Emit(DiagLevel.Info, "Updates", "v" + version + " downloaded; installs on quit");
+    public void CommandNotAdded(Exception error) => Emit(DiagLevel.Warn, "App", "the command couldn't be added to PATH: " + error.Message);
 
-    public void UpdateInstalling(string version) => Emit(DiagLevel.Info, "Updates", "restarting into v" + version);
+    public void FolderNotOpened(Exception error) => Emit(DiagLevel.Warn, "App", "a folder couldn't be opened: " + error.Message);
 
-    public void UpdateFailed(string error) => Emit(DiagLevel.Warn, "Updates", "check failed: " + error);
+    /// <summary>An error nothing caught, whole, with the errors inside it and where they happened.</summary>
+    public void Crashed(string where, Exception error) => Emit(DiagLevel.Error, "Crash", $"{where}: {error}");
 
-    private void Emit(DiagLevel level, string scope, string message) => sink.Write(level, scope, redactor.Redact(message));
+    private void Emit(DiagLevel level, string scope, string message) => sink.Write(level, scope, LogRedactor.Redact(message));
+}
+
+/// <summary>A log that is not kept, for the demo.</summary>
+public sealed class NoDiagSink : IDiagSink
+{
+    public void Write(DiagLevel level, string scope, string message)
+    {
+    }
 }

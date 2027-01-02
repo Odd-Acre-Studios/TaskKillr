@@ -2,6 +2,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TaskKillr.App.Services;
+using TaskKillr.Core;
 using TaskKillr.Core.Processes;
 using TaskKillr.Core.Settings;
 using TaskKillr.Core.Updates;
@@ -52,8 +53,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         });
         _lists[0].HasDivider = true;
         Pages = [.. _lists, Settings];
-        SelectedPage = Pages.FirstOrDefault(p => p.Title == host.Settings.OpenPage) ?? Pages[0];
-        host.Updates.StateChanged += state => Banner = UpdateBanner.From(state);
+        SelectedPage = Pages.FirstOrDefault(p => p.Title == host.Settings.Current.OpenPage) ?? Pages[0];
+        host.Updates.Changed += state => Banner = UpdateBanner.From(state);
 
         ProcessPageViewModel List(Engine engine, string title, string glyph, string about) => new(host, engine, title, glyph, about, KillAsync,
             () =>
@@ -63,14 +64,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             });
     }
 
-    public string Title => "TaskKillr" + (_host.DevCopy ? " (dev copy)" : "");
+    public string Title => "TaskKillr" + (_host.Copy == Copy.Dev ? " (dev copy)" : "");
 
     public IReadOnlyList<PageViewModel> Pages { get; }
     public SettingsPageViewModel Settings { get; }
     public RunnersPanelViewModel Runners { get; }
 
     /// <summary>The runners panel sits under every list, unless it is turned off.</summary>
-    public bool ShowRunners => _host.Settings.ShowRunners && SelectedPage is ProcessPageViewModel;
+    public bool ShowRunners => _host.Settings.Current.ShowRunners && SelectedPage is ProcessPageViewModel;
 
     private void MakeRoom()
     {
@@ -112,7 +113,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         // The rail reports no selection while it is being built.
         if (value is not null)
-            _host.UpdateSettings(s => s with { OpenPage = value.Title });
+            _host.Settings.Change(s => s with { OpenPage = value.Title });
         MakeRoom();
     }
 
@@ -158,7 +159,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 await RefreshAsync();
                 readings++;
             }
-            TimeSpan wait = readings == 1 ? SecondReading : TimeSpan.FromSeconds(_host.Settings.RefreshSeconds);
+            TimeSpan wait = readings == 1 ? SecondReading : TimeSpan.FromSeconds(_host.Settings.Current.RefreshSeconds);
             await Task.Delay(wait, _host.Time, pause.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             _pause = new CancellationTokenSource();
         }
@@ -171,7 +172,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _reading = true;
         try
         {
-            AppSettings s = _host.Settings;
+            AppSettings s = _host.Settings.Current;
             var options = new TrackerOptions(s.ShowGames, s.ProjectFolders, s.ExtraPrograms);
             IReadOnlyList<TrackedProcess> tracked = await Task.Run(() =>
                 _host.Tracker.Track(_host.Source.Read(), options, Stopwatch.GetElapsedTime(0).Ticks));
@@ -210,9 +211,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         await RefreshAsync();
     }
 
+    /// <summary>Says something the user should know about, until it is dismissed.</summary>
+    public void Warn(string text) => LastKill = new KillReport(false, text, 0, false);
+
     [RelayCommand]
     private void DismissKill() => LastKill = null;
 
     [RelayCommand]
-    private void InstallUpdate() => _host.Updates.Install();
+    private void InstallUpdate() => _host.Updates.RestartAndInstall();
 }

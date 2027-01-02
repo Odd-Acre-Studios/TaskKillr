@@ -43,7 +43,7 @@ keywords = ["users"]
   description = "Windows' shared and placeholder user folders"
   regexTarget = "secret"
   regexes = [
-    '''(?i)^(public|default|all users|example|someone|user|username)$''',
+    '''(?i)^(public|default|all users|example|someone|user|username|name)\.?$''',
   ]
 
 [[rules]]

@@ -1,4 +1,3 @@
-
 namespace TaskKillr.Core.Updates;
 
 public enum UpdateBannerTone
@@ -20,13 +19,11 @@ public sealed record UpdateBanner(string Text, UpdateBannerTone Tone)
 
     public static UpdateBanner? From(UpdateState state)
     {
-        string version = state.Version is { } v ? " v" + v : "";
         return state.Status switch
         {
-            UpdateStatus.Available => new UpdateBanner($"Update{version} found - downloading...", UpdateBannerTone.Info),
-            UpdateStatus.Downloading => new UpdateBanner($"Downloading update... {state.Percent ?? 0}%", UpdateBannerTone.Info),
-            UpdateStatus.Downloaded => new UpdateBanner($"Update{version} ready to install.", UpdateBannerTone.Ready),
-            UpdateStatus.Error => new UpdateBanner("Update check failed - will retry later.", UpdateBannerTone.Warn),
+            UpdateStatus.Downloading => new UpdateBanner($"Downloading update... {state.Percent}%", UpdateBannerTone.Info),
+            UpdateStatus.Ready => new UpdateBanner($"Update v{state.Version} ready to install.", UpdateBannerTone.Ready),
+            UpdateStatus.Failed => new UpdateBanner("Update check failed - will retry later.", UpdateBannerTone.Warn),
             _ => null,
         };
     }

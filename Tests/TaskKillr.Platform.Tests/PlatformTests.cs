@@ -186,16 +186,6 @@ public sealed class PlatformTests : IDisposable
         _reader.Read().First(p => p.Name.Equals("services.exe", StringComparison.OrdinalIgnoreCase)).Path
             .Should().BeEquivalentTo(Path.Combine(Environment.SystemDirectory, "services.exe"));
 
-    [Fact]
-    public void SettingsSurviveARestart()
-    {
-        string path = Path.Combine(_folder, "new", "settings.json");
-        AppSettings settings = AppSettings.Default with { Window = new WindowPlacement(-1900, 40, 1100, 700, true) };
-        new SettingsStore(path).Load().Should().Be(AppSettings.Default);
-        new SettingsStore(path).Save(settings).Should().BeTrue();
-        new SettingsStore(path).Load().Should().BeEquivalentTo(settings);
-    }
-
     // cmd, which starts ping, which waits.
     private static Process StartTree() => Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 60 127.0.0.1 > nul") { UseShellExecute = false, CreateNoWindow = true })!;
 

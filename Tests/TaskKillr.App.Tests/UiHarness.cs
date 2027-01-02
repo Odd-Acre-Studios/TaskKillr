@@ -8,6 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 using TaskKillr.App.Services;
 using TaskKillr.App.ViewModels;
 using TaskKillr.App.Views;
+using TaskKillr.Core;
 using TaskKillr.Core.Diagnostics;
 using TaskKillr.Core.Processes;
 using TaskKillr.Core.Settings;
@@ -29,17 +30,16 @@ public static class TestApp
 /// <summary>The real window on a machine made of fakes, driven with a mouse.</summary>
 internal sealed class UiHarness : IDisposable
 {
-    public UiHarness(FakeMachine machine, MemorySettings? settings = null, FakeGitHub? gitHub = null)
+    public UiHarness(FakeMachine machine, MemorySettings? settings = null, FakeGitHub? gitHub = null, Copy copy = Copy.Installed)
     {
         GitHub = gitHub ?? new FakeGitHub();
         Machine = machine;
         Settings = settings ?? new MemorySettings { Stored = AppSettings.Default with { OpenPage = "Unreal" } };
         Time = new FakeTimeProvider(FakeMachine.Now);
-        Host = new AppHost(machine, machine, machine, new NoGames(), machine, Settings, GitHub, new NoLog(), Updater, Time, devCopy: false);
-        ViewModel = new MainWindowViewModel(Host);
-        Window = new MainWindow { DataContext = ViewModel, Host = Host };
+        Host = new AppHost(copy, null, new AppParts(new Machine(machine, machine, machine, new NoGames(), machine), GitHub, Settings, new NoDiagSink(), Updater, Time));
+        Settings.BeforeRead = Host.Settings.Flush;
+        Running = new RunningApp(Host);
         Window.Show();
-        Host.Start();
         Refresh();
     }
 
@@ -49,8 +49,9 @@ internal sealed class UiHarness : IDisposable
     public FakeUpdater Updater { get; } = new();
     public FakeTimeProvider Time { get; }
     public AppHost Host { get; }
-    public MainWindowViewModel ViewModel { get; }
-    public MainWindow Window { get; }
+    public RunningApp Running { get; }
+    public MainWindowViewModel ViewModel => Running.Model;
+    public MainWindow Window => Running.Window;
 
     public ProcessPageViewModel Page(Engine engine) => ViewModel.Pages.OfType<ProcessPageViewModel>().Single(p => p.Engine == engine);
 
@@ -126,7 +127,7 @@ internal sealed class UiHarness : IDisposable
     public void Dispose()
     {
         Window.Close();
-        Host.Dispose();
+        Running.Dispose();
     }
 }
 
@@ -188,39 +189,45 @@ internal sealed class NoGames : IGameFinder
     public Engine? EngineOf(string programPath, IReadOnlyList<string> projectFolders) => null;
 }
 
-internal sealed class NoLog : IDiagSink
+internal sealed class MemorySettings(string? text = null) : ISettingsFile
 {
-    public void Write(DiagLevel level, string scope, string message)
+    public string? Text { get; private set; } = text;
+
+    /// <summary>Saving waits a moment. Looking at what is stored doesn't.</summary>
+    public Action BeforeRead { get; set; } = () => { };
+
+    public AppSettings Stored
     {
+        get
+        {
+            BeforeRead();
+            return new SettingsKeeper<AppSettings>(new MemorySettingsFile(Text), TimeProvider.System).Current;
+        }
+        init
+        {
+            MemorySettingsFile file = new();
+            using (SettingsKeeper<AppSettings> keeper = new(file, TimeProvider.System))
+                keeper.Change(_ => value);
+            Text = file.Text;
+        }
     }
-}
 
-internal sealed class MemorySettings : ISettingsStore
-{
-    public AppSettings Stored { get; set; } = AppSettings.Default;
+    public string? Read() => Text;
 
-    public AppSettings Load() => Stored;
+    public void Write(string text) => Text = text;
 
-    public bool Save(AppSettings settings)
-    {
-        Stored = settings;
-        return true;
-    }
+    public string? SetAside() => "settings.json.unreadable-20270101T120000Z";
 }
 
 internal sealed class FakeUpdater : IUpdater
 {
     public string? Offered { get; set; }
-    public bool Restarted { get; private set; }
+    public List<bool> Installs { get; } = [];
     public bool IsInstalled => true;
 
     public Task<string?> CheckAsync(CancellationToken cancellationToken) => Task.FromResult(Offered);
 
     public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public void ApplyAndRestart() => Restarted = true;
-
-    public void ApplyOnExit()
-    {
-    }
+    public void InstallAfterExit(bool restart) => Installs.Add(restart);
 }
