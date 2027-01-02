@@ -14,6 +14,11 @@ public sealed class LogRedactorTests
     [InlineData("password=hunter2 ok", "password=<secret> ok")]
     [InlineData("{\"token\": \"abc123\"}", "{\"token\": \"<secret>\"}")]
     [InlineData("Authorization: Bearer abc.def", "Authorization: Bearer <secret>")]
+    [InlineData("sshPassword=hunter2 ok", "sshPassword=<secret> ok")]
+    [InlineData("{\"PlexToken\":\"abc123\",\"port\":22}", "{\"PlexToken\":\"<secret>\",\"port\":22}")]
+    [InlineData("X-Plex-Token: abc123", "X-Plex-Token: <secret>")]
+    [InlineData("\"keyPassphrase\": \"two words, and more\" ok", "\"keyPassphrase\": \"<secret>\" ok")]
+    [InlineData("the token was refused", "the token was refused")]
     [InlineData("version 1.2.3 started", "version 1.2.3 started")]
     public void PersonalDetailsAndSecretsAreMasked(string text, string expected) => LogRedactor.Redact(text).Should().Be(expected);
 

@@ -38,6 +38,7 @@ public static partial class LogRedactor
     [GeneratedRegex(@"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b|(?<=(?i:bearer)\s+)[^\s,;""']+")]
     private static partial Regex Token();
 
-    [GeneratedRegex(@"(?i)(?<name>\b(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|authorization)""?\s*[=:]\s*""?)(?!bearer\s)[^\s,;&""']+")]
+    /// <summary>Also as the end of a longer name, such as sshPassword. In quotes, everything up to the closing one is the value.</summary>
+    [GeneratedRegex(@"(?i)(?<name>\b[\w-]*(?:password|passwd|passphrase|secret|token|api[_-]?key|access[_-]?key|authorization)""?\s*[=:]\s*""?)(?!bearer\s)(?:(?<="")[^""\r\n]+|[^\s,;&""']+)")]
     private static partial Regex NamedSecret();
 }

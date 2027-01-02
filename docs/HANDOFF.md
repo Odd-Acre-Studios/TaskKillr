@@ -19,9 +19,15 @@ None known.
   now closes the window the normal way, saves, and only then installs.
 - **Part of a user name with a space** got into the log.
 
+## Done since 0.3.0, not released
+
+- **The log hid only some secrets.** One in JSON with a name such as `"plexToken"` was written out, and so was the second word of a password in quotes.
+  This app has no such settings, so nothing known got into a log; command lines that are copied use the same code. Copied from `avalonia-template`, where PlexTool found it.
+- **Fields that can't be used stay dark.** They were light gray.
+
 ## To do
 
-None.
+- [ ] Take over version 2 of the parts settings, updates, tray and this-app-card. Nothing is broken without them: the main thing they add is "Skip this version".
 
 ## Where the work stands
 

@@ -75,6 +75,22 @@
             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#16284A" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#16284A" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#16284A" />
+
+            <!-- Fluent's names for a field that can't be used. Its own are light gray. -->
+            <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#15161A" />
+            <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#26282D" />
+            <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#6B6A67" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#6B6A67" />
+            <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="#15161A" />
+            <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="#26282D" />
+            <SolidColorBrush x:Key="RepeatButtonForegroundDisabled" Color="#6B6A67" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#15161A" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#26282D" />
+            <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="#6B6A67" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled" Color="#26282D" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled" Color="#33353B" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled" Color="#33353B" />
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled" Color="#8A8883" />
             <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
 
             <FontFamily x:Key="TitleFont">/Assets/Fonts#Space Grotesk</FontFamily>

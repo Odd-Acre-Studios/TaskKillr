@@ -1,6 +1,7 @@
 using Avalonia.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
 using System.Text.RegularExpressions;
@@ -394,6 +395,28 @@ public sealed class WindowTests
             .Where(text => text.TextLayout.Width > text.Bounds.Width + 1 || text.GetVisualAncestors().OfType<Control>().Where(around => around.ClipToBounds || around == ui.Window)
                 .Any(around => text.TranslatePoint(default, around) is { } left && (left.X < -1 || left.X + text.Bounds.Width > around.Bounds.Width + 1)))
             .Select(text => text.Text);
+    });
+
+    /// <summary>Fluent's own disabled fields are light gray, which glares on this dark page.</summary>
+    [Fact]
+    public Task FieldsThatCannotBeUsedStayDark() => TestApp.Run(() =>
+    {
+        using UiHarness ui = new UiHarness(Busy());
+        StackPanel fields = new()
+        {
+            IsEnabled = false,
+            Children = { new TextBox { Text = "Text" }, new NumericUpDown { Value = 1 }, new ComboBox(), new CheckBox { IsChecked = true }, new CheckBox() },
+        };
+        ui.Window.Content = fields;
+        ui.Settle();
+
+        IEnumerable<IBrush?> surfaces = fields.GetVisualDescendants().Where(visual => visual.IsEffectivelyVisible).Select(visual => visual switch
+        {
+            Border border => border.Background,
+            ContentPresenter presenter => presenter.Background,
+            _ => null,
+        });
+        surfaces.OfType<ISolidColorBrush>().Where(brush => brush.Color.A * brush.Opacity * brush.Color.G / 255 > 64).Select(brush => brush.Color).Should().BeEmpty();
     });
 
     [Fact]

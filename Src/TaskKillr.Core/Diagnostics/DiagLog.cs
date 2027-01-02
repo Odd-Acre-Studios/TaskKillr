@@ -36,6 +36,8 @@ public sealed partial class DiagLog(IDiagSink sink)
 
     public void UpdateInstalling(string version) => Emit(DiagLevel.Info, "Updates", $"restarting into {version}");
 
+    public void UpdateSkipped(string version) => Emit(DiagLevel.Info, "Updates", $"{version} is skipped");
+
     public void UpdateFailed(Exception error) => Emit(DiagLevel.Warn, "Updates", "failed: " + error.Message);
 
     public void StartWithWindowsFailed(Exception error) => Emit(DiagLevel.Warn, "App", "Start with Windows couldn't be changed: " + error.Message);
