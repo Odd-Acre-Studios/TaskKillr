@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# A running build is never stopped for a newer one: that could cut a release in half. The newer one waits, and is itself
+# replaced if a still newer one comes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   secret-scan:
     runs-on: ubuntu-latest
@@ -88,9 +94,13 @@ jobs:
           if [[ "${{ steps.version.outputs.VERSION }}" == "0.0.0" ]]; then
               echo "VersionPrefix is 0.0.0 (nothing shippable yet) - nothing to do."
               echo "SKIP=true" >> "$GITHUB_OUTPUT"
-          elif gh release view "$tag" --json tagName >/dev/null 2>&1; then
+          elif answer=$(gh release view "$tag" --json tagName 2>&1); then
               echo "Release $tag already exists - nothing to do."
               echo "SKIP=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$answer" != "release not found" ]]; then
+              # No connection, a rate limit, a bad token: none of them says that the release is missing.
+              echo "GitHub did not say whether $tag is released, so nothing is decided: $answer" >&2
+              exit 1
           elif [[ "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" != "PUBLIC" ]]; then
               echo "This repo is private: installed copies could not read the release. Make it public first." >&2
               exit 1
