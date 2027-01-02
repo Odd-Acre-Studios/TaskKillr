@@ -5,86 +5,67 @@
         x:Class="TaskKillr.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
-        Icon="avares://TaskKillr/Assets/icon.ico"
-        Width="1420" Height="760" MinWidth="1300" MinHeight="640"
+        Icon="/Assets/icon.ico"
+        Width="1280" Height="800" MinWidth="900" MinHeight="560"
         WindowStartupLocation="CenterScreen">
     <Window.KeyBindings>
         <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding OpenCommand}" CommandParameter="{Binding Settings}" />
     </Window.KeyBindings>
     <Window.DataTemplates>
         <DataTemplate x:DataType="vm:ProcessPageViewModel"><v:ProcessPageView /></DataTemplate>
         <DataTemplate x:DataType="vm:SettingsPageViewModel"><v:SettingsPageView /></DataTemplate>
     </Window.DataTemplates>
+    <Window.Resources>
+        <DataTemplate x:Key="RailEntry" x:DataType="vm:PageViewModel">
+            <StackPanel>
+                <Button Classes="page" Classes.on="{Binding IsOpen}" HorizontalContentAlignment="Stretch" ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Right"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Title}">
+                    <DockPanel>
+                        <Viewbox DockPanel.Dock="Left" Width="18" Height="18">
+                            <Canvas Width="24" Height="24"><Path Classes="icon" Data="{Binding Icon}" /></Canvas>
+                        </Viewbox>
+                        <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" MinWidth="16" TextAlignment="Right" Margin="6,0,0,0" />
+                        <Border DockPanel.Dock="Right" Classes="pill warning" IsVisible="{Binding HasOrphans}" ToolTip.Tip="{Binding OrphanTip}">
+                            <TextBlock Text="{Binding OrphanText}" />
+                        </Border>
+                        <TextBlock Text="{Binding Title}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Button>
+                <Border Classes="railLine" IsVisible="{Binding HasDivider}" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
 
     <DockPanel>
-        <!-- The rail: the pages, and how many orphans each one has. -->
-        <Border DockPanel.Dock="Left" Width="236" Background="{StaticResource Rail}" BorderBrush="{StaticResource Raised}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="14,20,14,14">
+        <!-- The rail: the pages, and how many processes and orphans each one has. -->
+        <Border DockPanel.Dock="Left" Classes="rail">
+            <DockPanel Margin="14,20,14,10">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8,0,0,22">
-                    <Image Source="avares://TaskKillr/Assets/icon.png" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality" />
-                    <TextBlock Text="TaskKillr" FontFamily="{StaticResource Display}" FontSize="20" FontWeight="Medium" VerticalAlignment="Center" />
+                    <Image Source="/Assets/icon.png" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    <TextBlock Classes="appName" Text="{Binding Name}" VerticalAlignment="Center" />
                 </StackPanel>
-                <ListBox x:Name="Rail" Classes="rail" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate><DockPanel LastChildFill="False" /></ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.Styles>
-                        <Style Selector="ListBox.rail > ListBoxItem" x:DataType="vm:PageViewModel">
-                            <Setter Property="DockPanel.Dock" Value="{Binding Side}" />
-                            <Setter Property="ClipToBounds" Value="False" />
-                            <Setter Property="Margin" Value="{Binding HasDivider, Converter={x:Static vm:Is.AboveDivider}}" />
-                        </Style>
-                    </ListBox.Styles>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:PageViewModel">
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                                <!-- Drawn below the item, in the gap its margin leaves. -->
-                                <Border Grid.ColumnSpan="4" Height="1" VerticalAlignment="Bottom" Margin="-12,0,-12,-12" Background="{StaticResource Raised}"
-                                        IsHitTestVisible="False" IsVisible="{Binding HasDivider}" />
-                                <Viewbox Width="18" Height="18">
-                                    <Canvas Width="24" Height="24"><Path Classes="icon" Data="{Binding Glyph}" /></Canvas>
-                                </Viewbox>
-                                <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                                <Border Grid.Column="2" Classes="pill orphan" IsVisible="{Binding HasOrphans}"
-                                        ToolTip.Tip="Still running after what started them ended.">
-                                    <TextBlock Text="{Binding OrphanText}" />
-                                </Border>
-                                <TextBlock Grid.Column="3" Text="{Binding CountText}" FontSize="12" Opacity="0.75" MinWidth="16"
-                                           TextAlignment="Right" Margin="8,0,0,0" VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+                    <Button x:Name="Version" Classes="version" Classes.ready="{Binding IsUpdateReady}" Content="{Binding VersionText}"
+                            Command="{Binding ClickVersionCommand}" ToolTip.Tip="{Binding VersionTip}" ToolTip.Placement="Right" ToolTip.ShowOnDisabled="True" />
+                    <ContentControl Content="{Binding Settings}" ContentTemplate="{StaticResource RailEntry}" />
+                </StackPanel>
+                <ScrollViewer>
+                    <ItemsControl x:Name="Rail" ItemsSource="{Binding Pages}" ItemTemplate="{StaticResource RailEntry}" />
+                </ScrollViewer>
             </DockPanel>
         </Border>
-
-        <!-- Hidden unless an update is found, downloading, ready or failed. -->
-        <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Padding="24,10"
-                IsVisible="{Binding Banner, Converter={x:Static ObjectConverters.IsNotNull}}"
-                Classes.info="{Binding Banner.Tone, FallbackValue=False, Converter={x:Static vm:Is.Info}}"
-                Classes.ready="{Binding Banner.Tone, FallbackValue=False, Converter={x:Static vm:Is.Ready}}"
-                Classes.warn="{Binding Banner.Tone, FallbackValue=False, Converter={x:Static vm:Is.Warn}}">
-            <DockPanel>
-                <Button x:Name="InstallUpdateButton" DockPanel.Dock="Right" Content="Restart and install" Classes="accent" MinHeight="34"
-                        IsVisible="{Binding Banner.ShowInstall, FallbackValue=False}" Command="{Binding InstallUpdateCommand}" />
-                <TextBlock Text="{Binding Banner.Text, FallbackValue=''}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </DockPanel>
-        </Border>
-
-        <v:RunnersPanelView x:Name="RunnersPanel" DockPanel.Dock="Bottom" DataContext="{Binding Runners}"
-                            IsVisible="{Binding $parent[v:MainWindow].((vm:MainWindowViewModel)DataContext).ShowRunners}" />
 
         <Panel>
-            <ContentControl x:Name="Page" Content="{Binding SelectedPage}" />
+            <DockPanel>
+                <v:RunnersPanelView x:Name="RunnersPanel" DockPanel.Dock="Bottom" DataContext="{Binding Runners}"
+                                    IsVisible="{Binding $parent[v:MainWindow].((vm:MainWindowViewModel)DataContext).ShowRunners}" />
+                <ContentControl Content="{Binding Page}" />
+            </DockPanel>
 
-            <!-- What the last kill did. Over the page, so its coming and going never moves the list under the pointer. -->
-            <Border x:Name="KillBar" VerticalAlignment="Bottom" Padding="24,8" IsVisible="{Binding LastKill, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    Classes.ready="{Binding KillSucceeded}" Classes.warn="{Binding KillFailed}">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Dismiss" Classes="plain small" Command="{Binding DismissKillCommand}" />
-                    <TextBlock x:Name="KillText" Text="{Binding LastKill.Text, FallbackValue=''}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                </DockPanel>
-            </Border>
+            <!-- Messages stick to the top, over the page, so one coming or going never moves what is under the pointer. -->
+            <v:MessageBarView DataContext="{Binding Messages}" VerticalAlignment="Top" />
         </Panel>
     </DockPanel>
 </Window>

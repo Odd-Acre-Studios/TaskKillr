@@ -41,12 +41,12 @@
                     <StackPanel Spacing="6">
                         <TextBlock Text="Folders with your exported games" />
                         <TextBlock Classes="quiet" FontSize="12" Text="One per line. Only needed for builds kept outside their project; those inside one are found by themselves." />
-                        <TextBox x:Name="Folders" Text="{Binding ProjectFolders}" AcceptsReturn="True" MinHeight="72" Classes="mono" />
+                        <TextBox x:Name="Folders" Text="{Binding ProjectFolders}" AcceptsReturn="True" MinHeight="72" Classes="code" />
                     </StackPanel>
                     <StackPanel Spacing="6">
                         <TextBlock Text="More programs for the Global page" />
                         <TextBlock Classes="quiet" FontSize="12" Text="Names separated by commas, such as node, python. The usual build tools are always included." />
-                        <TextBox x:Name="Programs" Text="{Binding ExtraPrograms}" Classes="mono" />
+                        <TextBox x:Name="Programs" Text="{Binding ExtraPrograms}" Classes="code" />
                     </StackPanel>
                 </StackPanel>
             </Border>

@@ -1,4 +1,4 @@
-namespace TaskKillr.Core.Settings;
+namespace TaskKillr.Core.Windows;
 
 /// <summary>
 /// Where a window was: position in screen pixels (top-left of the frame), size in device-independent

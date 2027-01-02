@@ -1,101 +1,86 @@
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using TaskKillr.Core;
 
 namespace TaskKillr.Platform;
 
-/// <summary>
-/// One TaskKillr per Windows session: a named mutex stops a second launch,
-/// and a named pipe lets that launch ask the running one to show its window before it exits.
-/// </summary>
-/// <remarks>
-/// Session-local names (no <c>Global\</c>), so each Windows user gets their own. A mutex left
-/// by a crash is abandoned, and <see cref="AbandonedMutexException"/> hands it to the next
-/// launch. Dev copies (anything not Velopack-installed) use different names (see
-/// <see cref="ForThisBuild"/>) so they run next to the installed app.
-/// </remarks>
-public sealed class SingleInstance(string mutexName, string pipeName) : IDisposable
+/// <summary>One copy for each name: a mutex says whether one runs, and a pipe asks that one to show itself.</summary>
+public sealed class SingleInstance(string name) : ISingleInstance
 {
-    private const string ShowCommand = "show";
+    private const string Show = "show";
+    private const int AnyProcess = -1;
 
     private Mutex? _mutex;
 
-    public static SingleInstance ForThisBuild(bool debug) => debug
-        ? new("TaskKillr.App.SingleInstance.Debug", "TaskKillr.App.Activation.Debug")
-        : new("TaskKillr.App.SingleInstance", "TaskKillr.App.Activation");
-
-    /// <summary>Tries to become the running instance.</summary>
-    public bool TryAcquire()
+    public bool TryBecomeFirst()
     {
-        var mutex = new Mutex(initiallyOwned: false, mutexName);
+        Mutex mutex = new(initiallyOwned: false, name + ".SingleInstance");
         try
         {
-            if (mutex.WaitOne(TimeSpan.Zero, exitContext: false))
+            if (!mutex.WaitOne(TimeSpan.Zero))
             {
-                _mutex = mutex;
-                return true;
+                mutex.Dispose();
+                return false;
             }
         }
         catch (AbandonedMutexException)
         {
-            _mutex = mutex; // the previous holder crashed; we own it now
-            return true;
+            // The last copy crashed while holding it. It is ours now.
         }
-        mutex.Dispose();
-        return false;
+        _mutex = mutex;
+        return true;
     }
 
-    /// <summary>Asks the running instance to show its window. Silent if it cannot be reached.</summary>
-    public void SignalActivate()
+    public void ShowFirst()
     {
+        // Windows lets only the program in front pass the front on. This one is, as it was just started.
+        AllowSetForegroundWindow(AnyProcess);
         try
         {
-            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.Out);
-            client.Connect(timeout: 500);
-            using var writer = new StreamWriter(client) { AutoFlush = true };
-            writer.WriteLine(ShowCommand);
+            using NamedPipeClientStream client = new(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            client.Connect(TimeSpan.FromSeconds(2));
+            using StreamWriter writer = new(client);
+            writer.WriteLine(Show);
         }
-        catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is TimeoutException or IOException or UnauthorizedAccessException)
         {
-            // The running instance is starting or stopping; nothing more to do.
+            // The first copy is just starting or stopping. There is nothing to show.
         }
     }
 
-    /// <summary>Listens for <see cref="SignalActivate"/> until <paramref name="cancellationToken"/> is canceled.</summary>
-    public Task ListenAsync(Action onActivate, CancellationToken cancellationToken) => Task.Run(async () =>
+    public Task ListenAsync(Action show, CancellationToken cancellationToken) => Task.Run(async () =>
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             try
             {
-                using var server = new NamedPipeServerStream(pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-                await server.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
-                using var reader = new StreamReader(server);
-                if (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) == ShowCommand)
-                    onActivate();
+                using NamedPipeServerStream server = new(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await server.WaitForConnectionAsync(cancellationToken);
+                using StreamReader reader = new(server);
+                if (await reader.ReadLineAsync(cancellationToken) == Show)
+                    show();
             }
             catch (OperationCanceledException)
             {
-                break;
+                return;
             }
-            catch (IOException)
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                await Task.Delay(500, CancellationToken.None).ConfigureAwait(false); // rebuild the pipe
+                await Task.Delay(500, CancellationToken.None);
             }
         }
     }, CancellationToken.None);
 
+    private string PipeName => name + ".Show";
+
     public void Dispose()
     {
-        if (_mutex is null)
-            return;
-        try
-        {
-            _mutex.ReleaseMutex();
-        }
-        catch (ApplicationException)
-        {
-            // Not owned by this thread any more (released on another thread); disposing is enough.
-        }
-        _mutex.Dispose();
+        _mutex?.ReleaseMutex();
+        _mutex?.Dispose();
         _mutex = null;
     }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(int processId);
 }

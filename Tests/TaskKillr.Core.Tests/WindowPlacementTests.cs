@@ -1,4 +1,4 @@
-using TaskKillr.Core.Settings;
+using TaskKillr.Core.Windows;
 
 namespace TaskKillr.Core.Tests;
 
@@ -80,7 +80,7 @@ public sealed class WindowPlacementTests
     public void ScalingIsRespected()
     {
         // 150%: a 1280x800 window is 1920x1200 pixels; it does not fit a 1600x1000 area at its position.
-        var hiDpi = new ScreenArea(0, 0, 2400, 1500, 1.5, IsPrimary: true);
+        ScreenArea hiDpi = new(0, 0, 2400, 1500, 1.5, IsPrimary: true);
         WindowPlacement placed = WindowPlacementRules.Restore(new WindowPlacement(1000, 600, 1280, 800), [hiDpi], MinW, MinH)!;
         placed.Should().Be(new WindowPlacement(2400 - 1920, 1500 - 1200, 1280, 800));
     }
@@ -101,13 +101,13 @@ public sealed class WindowPlacementTests
     }
 
     /// <summary>
-    /// Maximized on the right monitor, it came back maximized on the primary. Windows moves a maximized
+    ///
     /// window between monitors without un-maximizing it, so its last normal bounds stay on the old monitor.
     /// </summary>
     [Fact]
     public void AWindowMaximizedOnAnotherMonitorComesBackThere()
     {
-        var lastNormal = new WindowPlacement(300, 200, 1180, 760);
+        WindowPlacement lastNormal = new(300, 200, 1180, 760);
         // Maximized on the left monitor: Windows puts the frame just outside its working area.
         WindowPlacement saved = WindowPlacementRules.Maximized(lastNormal, -1928, -8, Both, MinW, MinH);
         saved.Maximized.Should().BeTrue();

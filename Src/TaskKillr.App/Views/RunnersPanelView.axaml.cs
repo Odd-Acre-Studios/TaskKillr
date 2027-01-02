@@ -34,10 +34,10 @@ public sealed partial class RunnersPanelView : UserControl
         };
     }
 
-    // Three runs' height and a runner's name; above and beside them, room for a few processes and every column.
+    // Three runs' height and a runner's name; above and beside them, room for a few processes, and for a run with its project and runners.
     private static readonly Size Smallest = new(180, 96);
     private const double RestOfWindow = 346;
-    private const double RunsNeed = 600;
+    private const double RunsNeed = 440;
 
     private Size _size = new(AppSettings.Default.RunnersWidth, AppSettings.Default.RunnersHeight);
     private TopLevel? _window;
@@ -71,7 +71,7 @@ public sealed partial class RunnersPanelView : UserControl
     }
 
     private Size Fit(Size size) => _window is not { ClientSize: { Width: > 0, Height: > 0 } window } ? size : new Size(
-        Math.Clamp(size.Width, Smallest.Width, Math.Max(Smallest.Width, window.Width - 286 - RunsNeed)),
+        Math.Clamp(size.Width, Smallest.Width, Math.Max(Smallest.Width, window.Width - 270 - RunsNeed)),
         Math.Clamp(size.Height, Smallest.Height, Math.Max(Smallest.Height, window.Height - RestOfWindow)));
 
     private void Save()

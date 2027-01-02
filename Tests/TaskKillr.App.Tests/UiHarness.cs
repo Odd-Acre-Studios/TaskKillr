@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Time.Testing;
@@ -30,13 +31,13 @@ public static class TestApp
 /// <summary>The real window on a machine made of fakes, driven with a mouse.</summary>
 internal sealed class UiHarness : IDisposable
 {
-    public UiHarness(FakeMachine machine, MemorySettings? settings = null, FakeGitHub? gitHub = null, Copy copy = Copy.Installed)
+    public UiHarness(FakeMachine machine, MemorySettings? settings = null, FakeGitHub? gitHub = null, Copy copy = Copy.Installed, string pc = "DESK")
     {
         GitHub = gitHub ?? new FakeGitHub();
         Machine = machine;
         Settings = settings ?? new MemorySettings { Stored = AppSettings.Default with { OpenPage = "Unreal" } };
         Time = new FakeTimeProvider(FakeMachine.Now);
-        Host = new AppHost(copy, null, new AppParts(new Machine(machine, machine, machine, new NoGames(), machine), GitHub, Settings, new NoDiagSink(), Updater, Time));
+        Host = new AppHost(copy, null, new AppParts(new Machine(machine, machine, machine, new NoGames(), machine), GitHub, Settings, new NoDiagSink(), Updater, Shell, Time, pc));
         Settings.BeforeRead = Host.Settings.Flush;
         Running = new RunningApp(Host);
         Window.Show();
@@ -46,6 +47,7 @@ internal sealed class UiHarness : IDisposable
     public FakeMachine Machine { get; }
     public MemorySettings Settings { get; }
     public FakeGitHub GitHub { get; }
+    public FakeShell Shell { get; } = new();
     public FakeUpdater Updater { get; } = new();
     public FakeTimeProvider Time { get; }
     public AppHost Host { get; }
@@ -102,6 +104,20 @@ internal sealed class UiHarness : IDisposable
         Settle();
     }
 
+    public void RightClick(Control control)
+    {
+        PointAt(control);
+        Window.MouseDown(Center(control), MouseButton.Right, RawInputModifiers.None);
+        Window.MouseUp(Center(control), MouseButton.Right, RawInputModifiers.None);
+        Settle();
+    }
+
+    public void Resize(double width, double height)
+    {
+        (Window.Width, Window.Height) = (width, height);
+        Settle();
+    }
+
     public void Drag(Control control, double x, double y)
     {
         PointAt(control);
@@ -116,9 +132,36 @@ internal sealed class UiHarness : IDisposable
         Settle();
     }
 
+    /// <summary>The picture of a screen, when TASKKILLR_SHOTS names a folder.</summary>
+    public void Shoot(string name)
+    {
+        if (Shots is not { } folder)
+            return;
+        Settle();
+        Directory.CreateDirectory(folder);
+        using WriteableBitmap frame = Window.CaptureRenderedFrame()!;
+        frame.Save(Path.Combine(folder, name + ".png"), PngBitmapEncoderOptions.Default);
+    }
+
+    public static string? Shots => Environment.GetEnvironmentVariable("TASKKILLR_SHOTS") is { Length: > 0 } folder ? folder : null;
+
+    public void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        Window.KeyPressQwerty(key, modifiers);
+        Window.KeyReleaseQwerty(key, modifiers);
+        Settle();
+    }
+
+    public Button RailEntry(string title) => Window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("page") && button.DataContext is PageViewModel page && page.Title == title);
+
+    public void Open(string page) => Click(RailEntry(page));
+
+    /// <summary>What the message bar says, from the top.</summary>
+    public IReadOnlyList<string?> Messages => [.. Window.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("message")).Select(border => ((DockPanel)border.Child!).Children.OfType<TextBlock>().Single().Text)];
+
     public Control RowOf(int id) => Window.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is ProcessRowViewModel row && row.Id == id);
 
-    public Button KillButton(int id) => RowOf(id).GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("kill"));
+    public Button KillButton(int id) => RowOf(id).GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("kill") && b.Classes.Contains("danger"));
 
     public T Named<T>(string name) where T : Control => Window.GetVisualDescendants().OfType<T>().First(c => c.Name == name);
 
@@ -217,6 +260,18 @@ internal sealed class MemorySettings(string? text = null) : ISettingsFile
     public void Write(string text) => Text = text;
 
     public string? SetAside() => "settings.json.unreadable-20270101T120000Z";
+}
+
+/// <summary>Writes down what it was asked to open, and opens nothing.</summary>
+internal sealed class FakeShell : IShellOpen
+{
+    public List<string> Opened { get; } = [];
+
+    public void Folder(string folder) => Opened.Add(folder);
+
+    public void File(string file) => Opened.Add(file);
+
+    public void GitHub(string address) => Opened.Add(address);
 }
 
 internal sealed class FakeUpdater : IUpdater

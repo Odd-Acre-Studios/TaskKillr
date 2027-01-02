@@ -33,7 +33,7 @@ public sealed partial class RunRowViewModel : ObservableObject
     public long Id => Run.Id;
     public string Project => Run.Project;
     public string Workflow => Run.Workflow;
-    public string About => $"{Run.Title}\n{Run.Branch}";
+    public string About => $"{Run.Workflow}: {Run.Title}\n{Run.Branch}";
 
     public string Status => Run.State == RunState.NeedsApproval ? "Needs OK" : Run.State.ToString();
     public bool IsWaiting => Run.State is RunState.Waiting or RunState.NeedsApproval;

@@ -1,3 +1,5 @@
+using TaskKillr.Core.Windows;
+
 namespace TaskKillr.Core.Settings;
 
 public enum SortColumn
@@ -28,6 +30,9 @@ public sealed record AppSettings : ISettings<AppSettings>
 
     /// <summary>Where the window was, on which monitor, and whether it was maximized.</summary>
     public WindowPlacement? Window { get; init; }
+
+    /// <summary>Where the window of a portable copy was, on each PC it ran on.</summary>
+    public IReadOnlyList<PcWindow>? WindowOnPcs { get; init; }
 
     /// <summary>The page last open, by its title, so it survives pages being added or moved.</summary>
     public string? OpenPage { get; init; }
@@ -64,6 +69,7 @@ public sealed record AppSettings : ISettings<AppSettings>
     {
         Version = CurrentVersion,
         Window = WindowPlacementRules.Normalize(Window),
+        WindowOnPcs = PcWindows.Checked(WindowOnPcs),
         RefreshSeconds = RefreshChoices.Contains(RefreshSeconds) ? RefreshSeconds : Default.RefreshSeconds,
         SortBy = Enum.IsDefined(SortBy) ? SortBy : Default.SortBy,
         RunnersHeight = RunnersHeight is >= 96 and <= 4000 ? RunnersHeight : Default.RunnersHeight,

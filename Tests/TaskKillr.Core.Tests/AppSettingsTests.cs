@@ -1,4 +1,5 @@
 using TaskKillr.Core.Settings;
+using TaskKillr.Core.Windows;
 
 namespace TaskKillr.Core.Tests;
 

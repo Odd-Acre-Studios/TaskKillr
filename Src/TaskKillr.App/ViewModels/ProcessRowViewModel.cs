@@ -32,6 +32,10 @@ public sealed partial class ProcessRowViewModel : ObservableObject
     [ObservableProperty] public partial string Ports { get; private set; } = "";
     [ObservableProperty] public partial string AllPorts { get; private set; } = "";
     [ObservableProperty] public partial string Uptime { get; private set; } = "";
+
+    /// <summary>The numbers a narrow window has no columns for.</summary>
+    public string Facts => $"Process {Id}, {Threads} threads, {Handles:N0} handles, {(GpuMemory == "-" ? "no" : GpuMemory)} graphics memory, ports: {AllPorts.ToLowerInvariant()}";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowOrphaned))]
     public partial bool IsOrphaned { get; private set; }
@@ -69,6 +73,7 @@ public sealed partial class ProcessRowViewModel : ObservableObject
         Uptime = Format.Uptime(nowUtc - p.Key.StartedUtc);
         IsOrphaned = tracked.Orphaned;
         HasEnded = false;
+        OnPropertyChanged(nameof(Facts));
         OnPropertyChanged(nameof(CommandLine));
         OnPropertyChanged(nameof(Path));
     }

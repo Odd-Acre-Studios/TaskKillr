@@ -9,8 +9,8 @@ using TaskKillr.Core.Settings;
 namespace TaskKillr.App.ViewModels;
 
 /// <summary>One engine's processes.</summary>
-public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, string title, string glyph, string about,
-    Func<ProcessRowViewModel, bool, Task> kill, Action sortChanged) : PageViewModel(title, glyph)
+public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, string title, string icon, string tip,
+    Func<ProcessRowViewModel, bool, Task> kill, Action sortChanged) : PageViewModel(title, icon, tip)
 {
     private IReadOnlyList<TrackedProcess> _latest = [];
     private bool _arranging;
@@ -18,7 +18,6 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
     private CancellationTokenSource? _reading;
 
     public Engine Engine { get; } = engine;
-    public string About { get; } = about;
     public ObservableCollection<ProcessRowViewModel> Rows { get; } = [];
     public bool IsEmpty => Rows.Count == 0;
     public string EmptyText => _project is not null && _latest.Count > 0 ? "Nothing running for this project" : Engine == Engine.Global ? "No shared tools running" : $"Nothing from {Title} is running";
@@ -126,6 +125,12 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
 
     [RelayCommand]
     private Task KillOnlyAsync(ProcessRowViewModel? row) => row is { CanKill: true } ? kill(row, false) : Task.CompletedTask;
+
+    public void Reveal(ProcessRowViewModel row)
+    {
+        if (row.Path is { } path)
+            host.Shell.File(path);
+    }
 
     public string Describe(ProcessRowViewModel row) =>
         Format.ForAgent(row.Tracked, host.Time.GetUtcNow().UtcDateTime, LogRedactor.HideSecrets);

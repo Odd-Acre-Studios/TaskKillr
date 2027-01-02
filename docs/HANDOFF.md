@@ -9,7 +9,7 @@ None known.
 
 ## Fixed, not released yet
 
-Written 2027-01-01. The version is still 0.2.1, so none of this reaches anyone before the next release.
+The version is still 0.2.1, so none of this reaches anyone before the next release.
 
 - **The release check** took any error for "not released yet". Now only "release not found" counts, and anything else stops the job.
 - **CI** never stops a running build for a newer one, and a waiting one is replaced (`concurrency` in `ci.yml`).
@@ -22,15 +22,16 @@ Written 2027-01-01. The version is still 0.2.1, so none of this reaches anyone b
 
 - [ ] **A waiting build gives way to a newer one.** GitHub doesn't replace a run that only waits for a free runner. The step "Give way to a newer
   waiting run" comes with the `ci.yml` of `avalonia-template`.
-- [ ] **The shared app standard**: move the app onto `avalonia-template`, part by part (its `Parts/README.md` says how). Taken so far: `logs`,
-  `settings` and `updates`.
+- [ ] **The shared app standard**: move the app onto `avalonia-template`, part by part (its `Parts/README.md` says how). `parts.txt` says which
+  parts are in. The window, the rail and the process pages are done. Left, waiting for a yes: the Settings page with the "This app" card, the
+  runners panel, pictures of every screen (`screens`), Start with Windows, and the repo basics (`ci.yml`, scripts, notices).
 
 ## Where the work stands
 
-- **Done:** everything asked for. The last features were the GitHub runners panel (0.2.0), its resizing and full runner names
+- **Done:** the fixes above, and the window, rail and process pages from `avalonia-template`. The last released features were the GitHub runners panel (0.2.0), its resizing and full runner names
   (0.2.1), and one workflow that releases only what it has tested.
-- **Half done:** none.
-- **Next steps:** none requested. First check what is listed under "Not tried for real".
+- **Half done:** the move to the shared standard, at an agreed stop: the owner looks at the new window first.
+- **Next steps:** the rest of "To do", after the owner's yes. Also check what is listed under "Not tried for real".
 
 ## Not tried for real
 
@@ -42,6 +43,9 @@ These pass tests against stand-ins, but nobody has reported them working live:
   wasn't replaced.
 - **GitHub Actions jobs named by repository** in the process lists while a job runs on this machine.
 - **A push without a version bump** under the combined workflow. It should test and release nothing.
+- **An update from an installed 0.2.1** to a copy with the shared parts. The package id, the file names and the address are the same, and a
+  0.2.1 settings file loads whole in a test.
+- **The tray icon** on a real desktop, and a second launch while an update waits.
 
 ## Decisions
 

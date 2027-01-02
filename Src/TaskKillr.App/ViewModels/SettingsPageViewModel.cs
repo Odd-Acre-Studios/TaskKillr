@@ -14,7 +14,7 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     private readonly Action _paceChanged;
     private readonly Action _runnersChanged;
 
-    public SettingsPageViewModel(AppHost host, Action paceChanged, Action runnersChanged) : base("Settings", "M4 7h9 M19 7h1 M16 4.5v5 M4 17h1 M11 17h9 M8 14.5v5")
+    public SettingsPageViewModel(AppHost host, Action paceChanged, Action runnersChanged) : base("Settings", "M4 7h9 M19 7h1 M16 4.5v5 M4 17h1 M11 17h9 M8 14.5v5", "How often to look, what to look for, and updates.")
     {
         _host = host;
         _paceChanged = paceChanged;
@@ -31,9 +31,9 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     public IReadOnlyList<int> RefreshChoices => AppSettings.RefreshChoices;
 
-    public string VersionText => "TaskKillr " + AppHost.Version + (_host.Copy == Copy.Dev ? " (dev copy)" : "");
+    public string VersionText => "TaskKillr " + AppHost.Version + (_host.Copy == Copy.Dev ? " (dev)" : "");
 
-    public bool CanOpenLogs => _host.Paths?.Logs is not null;
+    public bool CanOpenLogs => _host.Paths is not null;
 
     [ObservableProperty] public partial int RefreshSeconds { get; set; }
     [ObservableProperty] public partial bool ShowGames { get; set; }
@@ -83,7 +83,7 @@ public sealed partial class SettingsPageViewModel : PageViewModel
     [RelayCommand]
     private void OpenLogs()
     {
-        if (_host.Paths?.Logs is { } folder)
-            Platform.ShellOpen.Folder(folder);
+        if (_host.Paths is { } paths)
+            _host.Shell.Folder(paths.Logs);
     }
 }

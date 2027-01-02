@@ -8,8 +8,7 @@ namespace TaskKillr.App;
 
 internal static class Program
 {
-    /// <summary>The running instance's guard, listened on by <see cref="App"/>.</summary>
-    public static SingleInstance? Instance { get; private set; }
+    public static ISingleInstance? Instance { get; private set; }
 
     /// <summary>Makes what the app runs on, once Avalonia is ready for it.</summary>
     public static Func<AppHost> CreateHost { get; private set; } = () => CreateRealHost(ThisCopy.Find());
@@ -26,23 +25,15 @@ internal static class Program
         ThisCopy copy = ThisCopy.Find();
         CreateHost = () => CreateRealHost(copy);
 
-        // One at a time (installed and dev each): a second launch shows the running window instead.
-        Instance = SingleInstance.ForThisBuild(debug: copy.Kind == Copy.Dev);
-        if (!Instance.TryAcquire())
+        // One at a time, for each copy with data of its own: a second launch shows the running window instead.
+        using SingleInstance instance = new(copy.InstanceName);
+        if (!instance.TryBecomeFirst())
         {
-            Instance.SignalActivate();
-            Instance.Dispose();
+            instance.ShowFirst();
             return;
         }
-
-        try
-        {
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-        }
-        finally
-        {
-            Instance?.Dispose();
-        }
+        Instance = instance;
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
     private static AppHost CreateRealHost(ThisCopy copy)

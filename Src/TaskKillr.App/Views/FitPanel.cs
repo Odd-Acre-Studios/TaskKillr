@@ -68,7 +68,7 @@ public sealed class FitPanel : Panel
         };
         if (Pills)
         {
-            piece.Classes.AddRange(["pill", "quiet"]);
+            piece.Classes.Add("pill");
             piece.ClearValue(Border.BackgroundProperty);
             piece.Margin = default;
         }

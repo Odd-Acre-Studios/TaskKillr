@@ -3,9 +3,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
+using System.Text.RegularExpressions;
+using Avalonia.Media;
 using TaskKillr.App.ViewModels;
 using TaskKillr.Core.Processes;
+using TaskKillr.Core;
 using TaskKillr.Core.Settings;
+using TaskKillr.Core.Updates;
+using TaskKillr.Core.Windows;
+using TaskKillr.App.Services;
 
 namespace TaskKillr.App.Tests;
 
@@ -33,10 +39,10 @@ public sealed class WindowTests
     {
         using var ui = new UiHarness(Busy());
         ProcessPageViewModel unreal = ui.Page(Engine.Unreal);
-        (unreal.Count, unreal.Orphans, unreal.OrphanText).Should().Be((5, 2, "2 orphaned"));
+        (unreal.Count, unreal.Orphans, unreal.OrphanText).Should().Be((5, 2, "2"));
         unreal.Rows.Take(2).Should().OnlyContain(r => r.IsOrphaned, "orphans come first");
         (ui.Page(Engine.Unity).Count, ui.Page(Engine.Godot).Count, ui.Page(Engine.DotNet).Count, ui.Page(Engine.Global).Count).Should().Be((1, 0, 1, 0));
-        ui.Named<ListBox>("Rail").GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("orphan") && b.IsVisible).Should().Be(1);
+        ui.Named<ItemsControl>("Rail").GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("pill") && b.IsVisible).Should().Be(1);
     });
 
     [Fact]
@@ -44,33 +50,32 @@ public sealed class WindowTests
     {
         using var ui = new UiHarness(Busy());
         ui.Click(ui.KillButton(13));
-        ui.Until(() => ui.ViewModel.LastKill is not null);
-        ui.Settle();
+        ui.Until(() => ui.Messages.Count > 0);
         ui.Machine.Ids.Should().NotContain(13).And.Contain([10, 11, 12, 14]);
-        ui.Named<TextBlock>("KillText").Text.Should().Be("Killed ShaderCompileWorker.exe (13).");
+        ui.Messages.Should().Equal("Killed ShaderCompileWorker.exe (13).");
     });
 
     [Fact]
     public Task AKillsMessageClearsItselfButNotANewerOnes() => TestApp.Run(() =>
     {
         using var ui = new UiHarness(Busy());
-        double height = ui.Named<ListBox>("List").Bounds.Height;
+        Rect list = Place();
         Kill(13);
-        ui.Named<ListBox>("List").Bounds.Height.Should().Be(height, "the message must not move the list");
+        Place().Should().Be(list, "the message must not move the list");
         ui.Time.Advance(TimeSpan.FromSeconds(5));
         Kill(14);
         ui.Time.Advance(TimeSpan.FromSeconds(5));
         ui.Settle();
-        ui.ViewModel.LastKill!.Text.Should().Contain("(14)", "only the first message's time is up");
+        ui.Messages.Should().ContainSingle().Which.Should().Contain("(14)", "only the first message's time is up");
         ui.Time.Advance(TimeSpan.FromSeconds(3));
-        ui.Until(() => ui.ViewModel.LastKill is null);
-        ui.Settle();
-        ui.Named<Border>("KillBar").IsVisible.Should().BeFalse();
+        ui.Until(() => ui.Messages.Count == 0);
+
+        Rect Place() => new(ui.Named<ListBox>("List").TranslatePoint(default, ui.Window)!.Value, ui.Named<ListBox>("List").Bounds.Size);
 
         void Kill(int id)
         {
             ui.Click(ui.KillButton(id));
-            ui.Until(() => ui.ViewModel.LastKill?.Text.Contains($"({id})") == true);
+            ui.Until(() => ui.Messages.Any(text => text!.Contains($"({id})")));
             ui.Settle();
         }
     });
@@ -119,7 +124,7 @@ public sealed class WindowTests
         page.Rows[0].HasEnded.Should().BeTrue();
         ui.KillButton(before[0]).IsEnabled.Should().BeFalse();
 
-        ui.PointAt(ui.Named<ListBox>("Rail"));
+        ui.PointAt(ui.Named<ItemsControl>("Rail"));
         page.Rows[0].Id.Should().Be(15, "the pointer left, so the new orphan takes its place");
         page.Rows.Should().NotContain(r => r.Id == before[0]);
     });
@@ -141,28 +146,37 @@ public sealed class WindowTests
     {
         using var ui = new UiHarness(Busy());
         ProcessPageViewModel page = ui.Page(Engine.Unreal);
-        page.SortCommand.Execute(SortColumn.Project);
+        Sort(SortColumn.Project);
         page.Rows.Select(r => r.Project).Should().Equal("burrow", "starfall", "starfall", "starfall", "starfall");
-        page.SortCommand.Execute(SortColumn.Memory);
+        Sort(SortColumn.Memory);
         page.Rows.Select(r => r.Id).Should().Equal(14, 13, 10, 12, 11);
-        page.SortCommand.Execute(SortColumn.Memory);
+        Sort(SortColumn.Memory);
         page.Rows.Select(r => r.Id).Should().Equal(13, 14, 11, 12, 10);
         (ui.Settings.Stored.SortBy, ui.Settings.Stored.SortDescending).Should().Be((SortColumn.Memory, false));
+
+        void Sort(SortColumn column) => ui.Click(ui.Window.GetVisualDescendants().OfType<Button>().Single(button => button.CommandParameter is SortColumn of && of == column));
     });
 
     [Fact]
-    public Task TheRailStartsWithGlobalAndEndsWithSettingsAtTheFoot() => TestApp.Run(() =>
+    public Task TheRailStartsWithGlobalAndEndsWithTheVersionAndSettings() => TestApp.Run(() =>
     {
         using var ui = new UiHarness(Busy(), new MemorySettings());
-        ui.ViewModel.Pages.Select(p => p.Title).Should().Equal("Global", ".NET", "Unity", "Unreal", "Godot", "Settings");
-        ui.ViewModel.SelectedPage.Title.Should().Be("Global", "nothing was open before");
-        var rail = ui.Named<ListBox>("Rail");
-        double[] tops = [.. ui.ViewModel.Pages.Select(p => rail.ContainerFromItem(p)!.Bounds.Top)];
+        ui.ViewModel.Page.Title.Should().Be("Global", "nothing was open before");
+        string[] pages = ["Global", ".NET", "Unity", "Unreal", "Godot"];
+        double[] tops = [.. pages.Select(page => Top(ui.RailEntry(page))), Top(ui.Named<Button>("Version")), Top(ui.RailEntry("Settings"))];
         tops.Should().BeInAscendingOrder();
         (tops[1] - tops[0]).Should().BeGreaterThan(tops[2] - tops[1], "a line sets Global apart");
-        rail.ContainerFromItem(ui.ViewModel.Settings)!.Bounds.Bottom.Should().BeGreaterThan(rail.Bounds.Height - 10);
-        ui.Click(rail.ContainerFromItem(ui.ViewModel.Settings)!);
+        tops[^1].Should().BeGreaterThan(ui.Window.ClientSize.Height - 80);
+
+        ui.Open("Settings");
+        ui.RailEntry("Settings").Classes.Should().Contain("on");
+        ui.RailEntry("Global").Classes.Should().NotContain("on");
         ui.Settings.Stored.OpenPage.Should().Be("Settings");
+        ui.Open("Godot");
+        ui.Press(PhysicalKey.Comma, RawInputModifiers.Control);
+        ui.RailEntry("Settings").Classes.Should().Contain("on");
+
+        double Top(Control control) => control.TranslatePoint(default, ui.Window)!.Value.Y;
     });
 
     [Fact]
@@ -172,15 +186,15 @@ public sealed class WindowTests
         using (var first = new UiHarness(Busy(), settings))
         {
             first.Window.Position = new PixelPoint(120, 60);
-            (first.Window.Width, first.Window.Height) = (1360, 640);
-            first.ViewModel.SelectedPage = first.Page(Engine.Unity);
+            (first.Window.Width, first.Window.Height) = (1360, 660);
+            first.Open("Unity");
             first.Settle();
         }
-        settings.Stored.Window.Should().Be(new WindowPlacement(120, 60, 1360, 640));
+        settings.Stored.Window.Should().Be(new WindowPlacement(120, 60, 1360, 660));
         using (var second = new UiHarness(Busy(), settings))
         {
-            (second.Window.Position, second.Window.ClientSize).Should().Be((new PixelPoint(120, 60), new Size(1360, 640)));
-            second.ViewModel.SelectedPage.Title.Should().Be("Unity");
+            (second.Window.Position, second.Window.ClientSize).Should().Be((new PixelPoint(120, 60), new Size(1360, 660)));
+            second.ViewModel.Page.Title.Should().Be("Unity");
             second.Window.WindowState = WindowState.Maximized;
             second.Settle();
         }
@@ -193,8 +207,7 @@ public sealed class WindowTests
     public Task SettingsSaveAsTheyChange() => TestApp.Run(() =>
     {
         using var ui = new UiHarness(Busy());
-        ui.ViewModel.SelectedPage = ui.ViewModel.Settings;
-        ui.Settle();
+        ui.Open("Settings");
         ui.Named<TextBox>("Programs").Text = "node, python";
         ui.Named<ComboBox>("Refresh").SelectedItem = 30;
         ui.Settle();
@@ -245,11 +258,12 @@ public sealed class WindowTests
     {
         using var ui = new UiHarness(Busy());
         ui.Updater.Offered = "9.9.9";
-        ui.ViewModel.Settings.CheckForUpdatesCommand.Execute(null);
+        ui.Time.Advance(UpdateService.FirstCheck);
         ui.Settle();
+        ui.Named<Button>("Version").Content.Should().Be("Restart and install");
         bool closed = false;
         ui.Window.Closed += (_, _) => closed = true;
-        ui.Click(ui.Named<Button>("InstallUpdateButton"));
+        ui.Click(ui.Named<Button>("Version"));
         closed.Should().BeTrue("the window closes the normal way");
         ui.Updater.Installs.Should().BeEmpty("everything is saved first");
         ui.Running.Dispose();
@@ -260,41 +274,172 @@ public sealed class WindowTests
     public Task DamagedSettingsAreKeptAndToldToTheUser() => TestApp.Run(() =>
     {
         using var ui = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
-        ui.Named<TextBlock>("KillText").Text.Should().Contain("settings.json.unreadable-20270101T120000Z");
+        ui.Messages.Should().ContainSingle().Which.Should().Contain("settings.json.unreadable-20270101T120000Z");
         ui.Click(ui.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "Dismiss"));
-        ui.Named<Border>("KillBar").IsVisible.Should().BeFalse();
+        ui.Messages.Should().BeEmpty();
     });
+
+    [Fact]
+    public Task OnlyAReleasedCopyKnowsItsPageOnGitHub() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy(), copy: Copy.Dev);
+        ui.Window.Title.Should().Be("TaskKillr (dev)");
+        ui.Named<Button>("Version").Content.Should().Be("Version " + AppHost.Version);
+        ui.Named<Button>("Version").IsEffectivelyEnabled.Should().Be(AppHost.RepositoryUrl.Length > 0);
+    });
+
+    [Fact]
+    public Task TheMenuKillsOnlyThatOne() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        ui.RightClick(ui.RowOf(10));
+        ui.Press(PhysicalKey.ArrowDown);
+        ui.Press(PhysicalKey.ArrowDown);
+        ui.Press(PhysicalKey.Enter);
+        ui.Until(() => ui.Messages.Count > 0);
+        ui.Machine.Ids.Should().NotContain(10).And.Contain([11, 12], "what it started is left alone");
+    });
+
+    [Fact]
+    public Task DeleteKillsThePickedRow() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        ui.Click(ui.RowOf(13));
+        ui.Press(PhysicalKey.Delete);
+        ui.Until(() => ui.Messages.Count > 0);
+        ui.Machine.Ids.Should().NotContain(13);
+    });
+
+    [Fact]
+    public Task TheTrayShowsTheWindowOpensSettingsAndQuits() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        ui.Window.WindowState = WindowState.Minimized;
+        Choose("Settings");
+        ui.Window.WindowState.Should().Be(WindowState.Normal);
+        ui.RailEntry("Settings").Classes.Should().Contain("on");
+
+        bool closed = false;
+        ui.Window.Closed += (_, _) => closed = true;
+        Choose("Quit");
+        closed.Should().BeTrue();
+
+        void Choose(string text)
+        {
+            ui.Running.Tray.Menu.Items.OfType<NativeMenuItem>().Single(item => item.Header == text).Command!.Execute(null);
+            ui.Settle();
+        }
+    });
+
+    [Fact]
+    public Task APortableCopyStartsWhereItWasIn021AndThenRemembersEachPc() => TestApp.Run(() =>
+    {
+        var settings = new MemorySettings { Stored = AppSettings.Default with { Window = new WindowPlacement(120, 60, 1360, 660) } };
+        Place("DESK", new PixelPoint(300, 90)).Should().Be(new PixelPoint(120, 60));
+        Place("LAPTOP", new PixelPoint(20, 30)).Should().Be(new PixelPoint(120, 60));
+        Place("DESK", new PixelPoint(300, 90)).Should().Be(new PixelPoint(300, 90));
+
+        PixelPoint Place(string pc, PixelPoint next)
+        {
+            using var ui = new UiHarness(Busy(), settings, copy: Copy.Portable, pc: pc);
+            PixelPoint start = ui.Window.Position;
+            ui.Window.Position = next;
+            return start;
+        }
+    });
+
+    /// <summary>What a narrow window has no column for is told about the picked row.</summary>
+    [Fact]
+    public Task ANarrowWindowKeepsTheColumnsThatMatterMost() => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        Columns().Should().Equal("PROCESS", "PROJECT", "PID", "CPU", "MEMORY", "GPU MEM", "HANDLES", "PORTS", "UP");
+        ui.Resize(1400, 800);
+        Columns().Should().Contain("THREADS");
+        ui.Resize(900, 560);
+        Columns().Should().Equal("PROCESS", "PROJECT", "CPU", "MEMORY", "UP");
+        ui.Named<ListBox>("List").ScrollIntoView(2);
+        ui.Settle();
+        ui.Click(ui.RowOf(10));
+        ui.Named<TextBlock>("Facts").Text.Should().Be("Process 10, 212 threads, 5,210 handles, 3.4 GB graphics memory, ports: 1985, 6776/udp");
+
+        IEnumerable<string?> Columns() => ui.Window.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("column") && button.IsEffectivelyVisible)
+            .Select(button => button.GetVisualDescendants().OfType<TextBlock>().First().Text);
+    });
+
+    [Theory]
+    [InlineData(900, 560)]
+    [InlineData(1280, 800)]
+    [InlineData(2560, 1080)]
+    public Task NothingIsCutOff(double width, double height) => TestApp.Run(() =>
+    {
+        using var ui = new UiHarness(Busy());
+        ui.ReadGitHub();
+        ui.Resize(width, height);
+        Cut().Should().BeEmpty();
+        ui.Click(ui.RowOf(14));
+        ui.Until(() => ui.Page(Engine.Unreal).Files.Count == 2);
+        Cut().Should().BeEmpty();
+
+        IEnumerable<string?> Cut() => ui.Window.GetVisualDescendants().OfType<TextBlock>()
+            .Where(text => text.IsEffectivelyVisible && text.TextTrimming == TextTrimming.None && text.Bounds.Width > 0 && text.Bounds.X > -5000)
+            .Where(text => text.FindAncestorOfType<Views.FitPanel>() is null)
+            .Where(text => text.TextLayout.Width > text.Bounds.Width + 1 || text.GetVisualAncestors().OfType<Control>().Where(around => around.ClipToBounds || around == ui.Window)
+                .Any(around => text.TranslatePoint(default, around) is { } left && (left.X < -1 || left.X + text.Bounds.Width > around.Bounds.Width + 1)))
+            .Select(text => text.Text);
+    });
+
+    [Fact]
+    public void OnlyTheThemeFileHasColorValues()
+    {
+        DirectoryInfo folder = new(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder.FullName, "TaskKillr.slnx")))
+            folder = folder.Parent!;
+        Directory.EnumerateFiles(Path.Combine(folder.FullName, "Src", "TaskKillr.App"), "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".axaml" or ".cs" && !file.Contains(@"\obj\") && !file.Contains(@"\bin\"))
+            .Where(file => Regex.IsMatch(File.ReadAllText(file), "#[0-9A-Fa-f]{6}\\b"))
+            .Select(file => Path.GetFileName(file)).Should().Equal("Darkroom.axaml");
+    }
 
     /// <summary>Draws the pages for a person to look at, when TASKKILLR_SHOTS names a folder.</summary>
     [Fact]
     public Task Screenshots() => TestApp.Run(() =>
     {
-        if (Environment.GetEnvironmentVariable("TASKKILLR_SHOTS") is not { Length: > 0 } folder)
+        if (UiHarness.Shots is null)
             return;
-        Directory.CreateDirectory(folder);
-        using var ui = new UiHarness(Busy());
-        ui.Click(ui.RowOf(14));
-        ui.Until(() => ui.Page(Engine.Unreal).Files.Count == 2);
-        ui.Click(ui.KillButton(13));
-        ui.Until(() => ui.ViewModel.LastKill is not null);
-        ui.Refresh();
-        Shoot("unreal");
-        ui.ViewModel.SelectedPage = ui.Page(Engine.Godot);
-        Shoot("empty");
-        ui.ViewModel.SelectedPage = ui.Page(Engine.DotNet);
-        Shoot("dotnet");
-        ui.ViewModel.SelectedPage = ui.ViewModel.Settings;
-        Shoot("settings");
-        using var damaged = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
-        damaged.Settle();
-        using (var file = File.Create(Path.Combine(folder, "settings-damaged.png")))
-            damaged.Window.CaptureRenderedFrame()!.Save(file, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
-
-        void Shoot(string name)
+        using (var ui = new UiHarness(Busy()))
         {
-            ui.Settle();
-            using var file = File.Create(Path.Combine(folder, name + ".png"));
-            ui.Window.CaptureRenderedFrame()!.Save(file, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+            ui.ReadGitHub();
+            ui.Shoot("unreal-list");
+            ui.Click(ui.RowOf(14));
+            ui.Until(() => ui.Page(Engine.Unreal).Files.Count == 2);
+            ui.Shoot("unreal-picked");
+            ui.Click(ui.KillButton(13));
+            ui.Until(() => ui.Messages.Count > 0);
+            ui.Shoot("unreal-killed");
+            ui.Resize(900, 560);
+            ui.Shoot("smallest-picked");
+            ui.Open("Godot");
+            ui.Shoot("empty");
+            ui.Open("Settings");
+            ui.Shoot("smallest-settings");
         }
+        using (var ui = new UiHarness(Busy()))
+        {
+            ui.ReadGitHub();
+            ui.Resize(900, 560);
+            ui.Shoot("smallest-list");
+            ui.Resize(2560, 1080);
+            ui.Shoot("wide");
+            ui.Resize(1280, 800);
+            ui.Open("Settings");
+            ui.Shoot("settings");
+            ui.Open("Unreal");
+            ui.Updater.Offered = "9.9.9";
+            ui.Time.Advance(UpdateService.FirstCheck);
+            ui.Shoot("update-ready");
+        }
+        using var damaged = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
+        damaged.Shoot("settings-damaged");
     });
 }

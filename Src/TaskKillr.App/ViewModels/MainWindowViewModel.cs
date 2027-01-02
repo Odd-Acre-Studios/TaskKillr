@@ -2,7 +2,6 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TaskKillr.App.Services;
-using TaskKillr.Core;
 using TaskKillr.Core.Processes;
 using TaskKillr.Core.Settings;
 using TaskKillr.Core.Updates;
@@ -33,9 +32,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             List(Engine.Godot, "Godot", "M5 8 L8 4 L10 6 H14 L16 4 L19 8 V16 A3 3 0 0 1 16 19 H8 A3 3 0 0 1 5 16 Z M9 11 V13 M15 11 V13",
                 "The editor, headless runs, and games started from it."),
         ];
-        Runners = new RunnersPanelViewModel(host, text => LastKill = new KillReport(false, text, 0, false), () =>
+        Messages = new MessagesViewModel(host.Time);
+        Runners = new RunnersPanelViewModel(host, Messages.Error, () =>
         {
-            if (SelectedPage is ProcessPageViewModel page)
+            if (Page is ProcessPageViewModel page)
                 page.Selected = null;
         });
         foreach (ProcessPageViewModel page in _lists)
@@ -51,70 +51,76 @@ public sealed partial class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowRunners));
             Runners.ReadNow();
         });
-        _lists[0].HasDivider = true;
-        Pages = [.. _lists, Settings];
-        SelectedPage = Pages.FirstOrDefault(p => p.Title == host.Settings.Current.OpenPage) ?? Pages[0];
-        host.Updates.Changed += state => Banner = UpdateBanner.From(state);
+        Page = Pages.Append(Settings).FirstOrDefault(page => page.Title == host.Settings.Current.OpenPage) ?? Pages[0];
+        Page.IsOpen = true;
+        host.Updates.Changed += _ =>
+        {
+            OnPropertyChanged(nameof(IsUpdateReady));
+            OnPropertyChanged(nameof(VersionText));
+            OnPropertyChanged(nameof(VersionTip));
+            ClickVersionCommand.NotifyCanExecuteChanged();
+        };
 
-        ProcessPageViewModel List(Engine engine, string title, string glyph, string about) => new(host, engine, title, glyph, about, KillAsync,
+        ProcessPageViewModel List(Engine engine, string title, string icon, string tip) => new(host, engine, title, icon, tip, KillAsync,
             () =>
             {
                 foreach (ProcessPageViewModel page in _lists!)
                     page.Resort();
-            });
+            }) { HasDivider = engine == Engine.Global };
     }
 
-    public string Title => "TaskKillr" + (_host.Copy == Copy.Dev ? " (dev copy)" : "");
+    public string Title => _host.Title;
+    public string Name => AppHost.Name;
 
-    public IReadOnlyList<PageViewModel> Pages { get; }
+    /// <summary>The version in the rail turns into the update button once an update is ready.</summary>
+    public bool IsUpdateReady => _host.Updates.State.Status == UpdateStatus.Ready;
+
+    public string VersionText => IsUpdateReady ? "Restart and install" : "Version " + AppHost.Version;
+
+    public string VersionTip => IsUpdateReady
+        ? $"Version {_host.Updates.State.Version} is ready. The app saves everything, closes, and comes back as the new version. If you leave it, it installs when you quit."
+        : CanClickVersion ? "Opens the app's page on GitHub, with its source code and what changed in each version." : "Only released copies know their page on GitHub.";
+
+    /// <summary>The rail's pages from the top. Settings sits apart, at the bottom.</summary>
+    public IReadOnlyList<PageViewModel> Pages => _lists;
+
+    public MessagesViewModel Messages { get; }
     public SettingsPageViewModel Settings { get; }
     public RunnersPanelViewModel Runners { get; }
 
     /// <summary>The runners panel sits under every list, unless it is turned off.</summary>
-    public bool ShowRunners => _host.Settings.Current.ShowRunners && SelectedPage is ProcessPageViewModel;
+    public bool ShowRunners => _host.Settings.Current.ShowRunners && Page is ProcessPageViewModel;
 
     private void MakeRoom()
     {
-        Runners.MakeRoom = SelectedPage is ProcessPageViewModel { HasSelection: true };
+        Runners.MakeRoom = Page is ProcessPageViewModel { HasSelection: true };
         if (!ShowRunners)
             Runners.HoldOrder = false;
     }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowRunners))]
-    public partial PageViewModel SelectedPage { get; set; }
-    [ObservableProperty] public partial UpdateBanner? Banner { get; private set; }
+    public partial PageViewModel Page { get; private set; }
 
-    /// <summary>How long a successful kill's message stays.</summary>
-    public static readonly TimeSpan KillMessageTime = TimeSpan.FromSeconds(8);
-
-    /// <summary>What the last kill did. A success clears itself; a failure stays until it's dismissed or another kill replaces it.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(KillSucceeded), nameof(KillFailed))]
-    public partial KillReport? LastKill { get; private set; }
-
-    public bool KillSucceeded => LastKill is { Succeeded: true };
-    public bool KillFailed => LastKill is { Succeeded: false };
-
-    partial void OnLastKillChanged(KillReport? value)
+    [RelayCommand]
+    private void Open(PageViewModel page)
     {
-        if (value is { Succeeded: true })
-            _ = ClearLaterAsync(value);
-    }
-
-    private async Task ClearLaterAsync(KillReport report)
-    {
-        await Task.Delay(KillMessageTime, _host.Time);
-        if (ReferenceEquals(LastKill, report)) // not a newer kill's message
-            LastKill = null;
-    }
-
-    partial void OnSelectedPageChanged(PageViewModel value)
-    {
-        // The rail reports no selection while it is being built.
-        if (value is not null)
-            _host.Settings.Change(s => s with { OpenPage = value.Title });
+        Page.IsOpen = false;
+        Page = page;
+        Page.IsOpen = true;
+        _host.Settings.Change(s => s with { OpenPage = page.Title });
         MakeRoom();
+    }
+
+    private bool CanClickVersion => IsUpdateReady || AppHost.RepositoryUrl.Length > 0;
+
+    [RelayCommand(CanExecute = nameof(CanClickVersion))]
+    private void ClickVersion()
+    {
+        if (IsUpdateReady)
+            _host.Updates.RestartAndInstall();
+        else
+            _host.Shell.GitHub(AppHost.RepositoryUrl);
     }
 
     /// <summary>How soon the second reading follows the first: processor use is measured between two.</summary>
@@ -196,13 +202,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             KillReport report = await Task.Run(() => _host.Killer.Kill(row.Tracked.Process, withChildren));
-            LastKill = report;
+            if (report.Succeeded)
+                Messages.Success(report.Text);
+            else
+                Messages.Error(report.Text);
             _host.Log.Kill(report.Text, report.Succeeded, report.Elevated);
         }
         catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            LastKill = new KillReport(false, $"Couldn't kill {row.Name} ({row.Id}): {error.Message}", 0, false);
-            _host.Log.Kill(LastKill.Text, false, false);
+            string text = $"Couldn't kill {row.Name} ({row.Id}): {error.Message}";
+            Messages.Error(text);
+            _host.Log.Kill(text, false, false);
         }
         finally
         {
@@ -210,13 +220,4 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         await RefreshAsync();
     }
-
-    /// <summary>Says something the user should know about, until it is dismissed.</summary>
-    public void Warn(string text) => LastKill = new KillReport(false, text, 0, false);
-
-    [RelayCommand]
-    private void DismissKill() => LastKill = null;
-
-    [RelayCommand]
-    private void InstallUpdate() => _host.Updates.RestartAndInstall();
 }

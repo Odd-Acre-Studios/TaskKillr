@@ -1,0 +1,432 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Darkroom: a dark studio where the work is the brightest thing on screen. One blue for actions and for where you
+        are; green, amber and red only for how something is doing.
+
+        The same file in every app, and the only one with color values. Colors are named by what they are for.
+    -->
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <!-- The accent as Fluent's own controls use it. -->
+                    <Color x:Key="SystemAccentColor">#2563EB</Color>
+                    <Color x:Key="SystemAccentColorLight1">#3B76F0</Color>
+                    <Color x:Key="SystemAccentColorLight2">#6E9CF5</Color>
+                    <Color x:Key="SystemAccentColorLight3">#A3C1FA</Color>
+                    <Color x:Key="SystemAccentColorDark1">#1D4FC4</Color>
+                    <Color x:Key="SystemAccentColorDark2">#173FA0</Color>
+                    <Color x:Key="SystemAccentColorDark3">#11307B</Color>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Surfaces, from the back to the front -->
+            <SolidColorBrush x:Key="WindowSurface" Color="#111214" />
+            <SolidColorBrush x:Key="RailSurface" Color="#16171A" />
+            <SolidColorBrush x:Key="CardSurface" Color="#1A1B1F" />
+            <SolidColorBrush x:Key="PointedSurface" Color="#24262B" />
+            <SolidColorBrush x:Key="PickedSurface" Color="#16284A" />
+            <SolidColorBrush x:Key="DividerLine" Color="#2A2C31" />
+            <SolidColorBrush x:Key="ControlLine" Color="#3A3C42" />
+
+            <!-- Text and icons -->
+            <SolidColorBrush x:Key="MainText" Color="#ECEAE6" />
+            <SolidColorBrush x:Key="RailText" Color="#C9C7C2" />
+            <SolidColorBrush x:Key="QuietText" Color="#A3A19C" />
+            <SolidColorBrush x:Key="DisabledText" Color="#6B6A67" />
+
+            <!-- Actions, and where you are -->
+            <SolidColorBrush x:Key="Accent" Color="#2563EB" />
+            <SolidColorBrush x:Key="AccentPointed" Color="#3B76F0" />
+            <SolidColorBrush x:Key="AccentText" Color="#8DB2FF" />
+            <SolidColorBrush x:Key="OnAccentText" Color="#FFFFFF" />
+
+            <!-- How something is doing -->
+            <SolidColorBrush x:Key="GoodSurface" Color="#183A26" />
+            <SolidColorBrush x:Key="GoodText" Color="#7FD6A0" />
+            <SolidColorBrush x:Key="WarningSurface" Color="#3A2A12" />
+            <SolidColorBrush x:Key="WarningText" Color="#F2B84B" />
+            <SolidColorBrush x:Key="ErrorSurface" Color="#4A1D18" />
+            <SolidColorBrush x:Key="DangerSurface" Color="#C93A26" />
+            <SolidColorBrush x:Key="DangerText" Color="#FF9B85" />
+
+            <!-- Fluent's text boxes -->
+            <SolidColorBrush x:Key="TextControlBackground" Color="#111214" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#15161A" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#111214" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#33353B" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#45474E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8A8883" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8A8883" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8A8883" />
+
+            <!-- Fluent's names again: a drop-down looks like a text box, and its list like a card. -->
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#111214" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#15161A" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#15161A" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#33353B" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#45474E" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#45474E" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1A1B1F" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#3A3C42" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#24262B" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#24262B" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#16284A" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#16284A" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#16284A" />
+            <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+
+            <FontFamily x:Key="TitleFont">/Assets/Fonts#Space Grotesk</FontFamily>
+            <FontFamily x:Key="CodeFont">Cascadia Mono, Consolas, monospace</FontFamily>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{StaticResource WindowSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource MainText}" />
+    </Style>
+
+    <!-- Type -->
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="LetterSpacing" Value="-0.3" />
+    </Style>
+    <Style Selector="TextBlock.appName">
+        <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.quiet">
+        <Setter Property="Foreground" Value="{StaticResource QuietText}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.help">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource QuietText}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The heading over a column or a small group -->
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="Foreground" Value="{StaticResource QuietText}" />
+    </Style>
+    <!-- Every digit equally wide, so a column of numbers lines up and doesn't jitter as they change. -->
+    <Style Selector="TextBlock.number">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.code, SelectableTextBlock.code">
+        <Setter Property="FontFamily" Value="{StaticResource CodeFont}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBox.code">
+        <Setter Property="FontFamily" Value="{StaticResource CodeFont}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- Surfaces -->
+    <Style Selector="Border.rail">
+        <Setter Property="Width" Value="220" />
+        <Setter Property="Background" Value="{StaticResource RailSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PointedSurface}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+    </Style>
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{StaticResource CardSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DividerLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- A table sits lower than a card, and its rows reach its edges. -->
+    <Style Selector="Border.well">
+        <Setter Property="Background" Value="{StaticResource RailSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PointedSurface}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!-- A message across the top of the page, tinted by how things went -->
+    <Style Selector="Border.message">
+        <Setter Property="Padding" Value="24,8" />
+        <!-- Exactly covers the page title, so the bar never cuts through it. -->
+        <Setter Property="MinHeight" Value="58" />
+        <Setter Property="BorderBrush" Value="{StaticResource DividerLine}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.message.success">
+        <Setter Property="Background" Value="{StaticResource GoodSurface}" />
+    </Style>
+    <Style Selector="Border.message.warning">
+        <Setter Property="Background" Value="{StaticResource WarningSurface}" />
+    </Style>
+    <Style Selector="Border.message.error">
+        <Setter Property="Background" Value="{StaticResource ErrorSurface}" />
+    </Style>
+
+    <!-- Stroked icons on a 24 by 24 canvas, in the color of the text around them -->
+    <Style Selector="Path.icon">
+        <Setter Property="Stroke" Value="{Binding $self.(TextElement.Foreground)}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+
+    <!-- Buttons -->
+    <Style Selector="Button">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.main">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="22,0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentText}" />
+    </Style>
+    <Style Selector="Button.main:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource AccentPointed}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentText}" />
+    </Style>
+    <!-- Quiet until pointed at, so a page with several isn't a wall of red. -->
+    <Style Selector="Button.danger">
+        <Setter Property="Foreground" Value="{StaticResource DangerText}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource DangerSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DangerSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentText}" />
+    </Style>
+    <!-- A button that can't be used yet steps back. Fluent's gray block would stand out more than the usable ones. -->
+    <Style Selector="Button:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource DividerLine}" />
+        <Setter Property="Foreground" Value="{StaticResource DisabledText}" />
+    </Style>
+    <Style Selector="Button.main:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PointedSurface}" />
+    </Style>
+    <!-- A filter lights up while it is on. -->
+    <Style Selector="Button.filter">
+        <Setter Property="CornerRadius" Value="99" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.filter.on /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentText}" />
+    </Style>
+
+    <Style Selector="Button.small">
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <!-- A column's heading that sorts by it -->
+    <Style Selector="Button.column">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.column:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.column:pointerover TextBlock.label">
+        <Setter Property="Foreground" Value="{StaticResource MainText}" />
+    </Style>
+
+    <Style Selector="Button.dismiss">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!-- The header of a section that opens and closes -->
+    <Style Selector="Button.sectionHead">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.sectionHead:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PointedSurface}" />
+    </Style>
+    <Style Selector="Path.chevron">
+        <Setter Property="Stroke" Value="{StaticResource AccentText}" />
+        <Setter Property="StrokeThickness" Value="1.6" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+
+    <!-- The rail: a pill for each page, blue where you are -->
+    <Style Selector="Button.page">
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Foreground" Value="{StaticResource RailText}" />
+    </Style>
+    <Style Selector="Button.page:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PointedSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource MainText}" />
+    </Style>
+    <Style Selector="Button.page.on">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.page.on /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentText}" />
+    </Style>
+    <!-- How many things are on the page, at the end of its entry -->
+    <Style Selector="Button.page TextBlock.count">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Opacity" Value="0.75" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Sets a group of pages apart -->
+    <Style Selector="Border.railLine">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="0,6,0,10" />
+        <Setter Property="Background" Value="{StaticResource DividerLine}" />
+    </Style>
+    <Style Selector="Button.version">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource QuietText}" />
+    </Style>
+    <Style Selector="Button.version:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource AccentText}" />
+    </Style>
+    <!-- An update is ready, and the version became the button that installs it. -->
+    <Style Selector="Button.version.ready">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{StaticResource PickedSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource AccentText}" />
+    </Style>
+    <Style Selector="Button.version.ready:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentText}" />
+    </Style>
+
+    <!-- Fields -->
+    <Style Selector="TextBox, ComboBox, NumericUpDown">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="34" />
+    </Style>
+    <Style Selector="ComboBoxItem">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Margin" Value="4,1" />
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- The hint in an empty box. Fluent draws it at half strength, too dim here. Only a style with a condition (:empty) outranks its template. -->
+    <Style Selector="TextBox:empty /template/ TextBlock#PART_Placeholder">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ToggleSwitch">
+        <Setter Property="OnContent" Value="" />
+        <Setter Property="OffContent" Value="" />
+        <Setter Property="MinWidth" Value="0" />
+        <!-- Fluent keeps room for a word after the switch. Without one, the switch lines up with the controls above it. -->
+        <Setter Property="Margin" Value="0,0,-12,0" />
+    </Style>
+
+    <!-- A word about how something is doing -->
+    <Style Selector="Border.pill">
+        <Setter Property="CornerRadius" Value="99" />
+        <Setter Property="Padding" Value="8,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{StaticResource DividerLine}" />
+    </Style>
+    <Style Selector="Border.pill > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource QuietText}" />
+    </Style>
+    <Style Selector="Border.pill.good">
+        <Setter Property="Background" Value="{StaticResource GoodSurface}" />
+    </Style>
+    <Style Selector="Border.pill.good > TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource GoodText}" />
+    </Style>
+    <Style Selector="Border.pill.warning">
+        <Setter Property="Background" Value="{StaticResource WarningSurface}" />
+    </Style>
+    <Style Selector="Border.pill.warning > TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource WarningText}" />
+    </Style>
+
+    <!-- Lists: the whole row is picked -->
+    <Style Selector="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.rows > ListBoxItem">
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+    <Style Selector="ListBox.rows > ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PointedSurface}" />
+    </Style>
+    <Style Selector="ListBox.rows > ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PickedSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource MainText}" />
+    </Style>
+
+    <!-- Rows of a table: no gaps, and as tall as what is in them -->
+    <Style Selector="ListBox.table > ListBoxItem">
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="ListBox.table > ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PointedSurface}" />
+    </Style>
+    <Style Selector="ListBox.table > ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PickedSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource MainText}" />
+    </Style>
+
+    <Style Selector="ToolTip">
+        <Setter Property="Background" Value="{StaticResource PointedSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlLine}" />
+        <Setter Property="MaxWidth" Value="340" />
+    </Style>
+</Styles>

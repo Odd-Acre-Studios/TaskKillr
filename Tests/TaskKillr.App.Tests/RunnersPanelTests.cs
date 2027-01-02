@@ -45,25 +45,33 @@ public sealed class RunnersPanelTests
     [Fact]
     public Task NamesAreLeftOutOnlyWhenTheyDontFitAndPointingSaysWhich() => TestApp.Run(() =>
     {
-        using UiHarness ui = Open();
-        Runners().Shown.Should().Be(3, "the usual window has room for all three");
-        ui.Window.Width = ui.Window.MinWidth;
-        ui.Settle();
-        Runners().Shown.Should().Be(3, "so does the smallest");
+        using (UiHarness usual = Open())
+        {
+            NamesOf(usual).Shown.Should().Be(3, "the usual window has room for all three");
+            usual.Resize(900, 560);
+            NamesOf(usual).Shown.Should().Be(3, "so does the smallest");
+        }
 
-        ui.Drag(ui.Named<Thumb>("MiddleEdge"), 600, 0);
-        Runners().Shown.Should().BeLessThan(3);
+        FakeGitHub gitHub = new();
+        gitHub.Change(4, run => run with { Runner = "bravo+alpha+charlie+delta-build-machine" });
+        using UiHarness ui = Open(gitHub);
+        ui.Resize(1900, 800);
+        Runners().Shown.Should().Be(4, "a wide window has room for a longer one too");
+
+        ui.Drag(ui.Named<Thumb>("MiddleEdge"), 1200, 0);
+        Runners().Shown.Should().BeLessThan(4);
         Control more = Runners().More!;
-        ToolTip.GetTip(more).Should().Be(Runners().Shown == 2 ? "charlie" : "alpha, charlie");
+        ToolTip.GetTip(more).Should().Be(string.Join(", ", new[] { "bravo", "alpha", "charlie", "delta-build-machine" }.Skip(Runners().Shown)));
         ui.PointAt(more);
         ui.Window.InputHitTest(ui.Center(more)).Should().Match<object>(hit => more.IsVisualAncestorOf((Avalonia.Visual)hit) || hit == more, "the +1 itself can be pointed at");
 
         Tags("charlie").Shown.Should().Be(4, "the runners are wide now");
-        ui.Drag(ui.Named<Thumb>("MiddleEdge"), -600, 0);
+        ui.Drag(ui.Named<Thumb>("MiddleEdge"), -1200, 0);
         Tags("charlie").Shown.Should().BeLessThan(4);
-        Runners().Shown.Should().Be(3);
+        Runners().Shown.Should().Be(4);
 
-        Views.FitPanel Runners() => Row(ui, 4).GetVisualDescendants().OfType<Views.FitPanel>().Single();
+        Views.FitPanel Runners() => NamesOf(ui);
+        static Views.FitPanel NamesOf(UiHarness ui) => Row(ui, 4).GetVisualDescendants().OfType<Views.FitPanel>().Single();
         Views.FitPanel Tags(string name) => ui.Named<ItemsControl>("RunnerList").GetVisualDescendants().OfType<Views.FitPanel>().Single(f => f.DataContext is RunnerRowViewModel r && r.Name == name);
     });
 
@@ -85,7 +93,7 @@ public sealed class RunnersPanelTests
             ui.Settle();
             Size(ui).Height.Should().BeLessThan(352, "a small window keeps room for the processes");
             ui.Named<ListBox>("List").Bounds.Height.Should().BeGreaterThan(40);
-            ui.Window.Height = 760;
+            ui.Window.Height = 800;
             ui.Settle();
             Size(ui).Height.Should().Be(352, "it comes back with the room");
 
@@ -124,7 +132,7 @@ public sealed class RunnersPanelTests
         ui.GitHub.Acted.Should().HaveCount(3, "it was asked already");
 
         ui.GitHub.Change(4, r => r with { State = "in_progress", Attempt = 2, MinutesAgo = 0 });
-        ui.PointAt(ui.Named<ListBox>("Rail"));
+        ui.PointAt(ui.Named<ItemsControl>("Rail"));
         ui.ReadGitHub();
         ui.ViewModel.Runners.Runs.Select(r => r.Id).Take(2).Should().Equal(1, 4);
         (Run(ui, 4).ButtonText, Run(ui, 4).CanAct).Should().Be(("Cancel", true));
@@ -155,9 +163,8 @@ public sealed class RunnersPanelTests
         using UiHarness ui = Open();
         ui.GitHub.Refusal = new GitHubException(GitHubProblem.Unreachable, "too old to re-run");
         ui.Click(Act(ui, 4));
-        ui.Until(() => ui.ViewModel.LastKill is not null);
-        ui.Settle();
-        ui.Named<TextBlock>("KillText").Text.Should().Be("Couldn't re-run burrow CI: too old to re-run");
+        ui.Until(() => ui.Messages.Count > 0);
+        ui.Messages.Should().Equal("Couldn't re-run burrow CI: too old to re-run");
         Act(ui, 4).IsEnabled.Should().BeTrue();
     });
 
@@ -181,7 +188,7 @@ public sealed class RunnersPanelTests
         ui.Click(Act(ui, 3));
         ui.GitHub.Acted.Should().BeEmpty();
 
-        ui.PointAt(ui.Named<ListBox>("Rail"));
+        ui.PointAt(ui.Named<ItemsControl>("Rail"));
         ui.ViewModel.Runners.Runs.Select(r => r.Id).Should().Equal(9, 2, 3, 4, 5, 6, 7);
         (Run(ui, 3).ButtonText, Run(ui, 3).CanAct).Should().Be(("Re-run", true));
     });
@@ -209,15 +216,13 @@ public sealed class RunnersPanelTests
     public Task ItIsUnderEveryListButNotSettingsAndCanBeTurnedOff() => TestApp.Run(() =>
     {
         using UiHarness ui = Open();
-        foreach (PageViewModel page in ui.ViewModel.Pages)
+        foreach (PageViewModel page in ui.ViewModel.Pages.Append(ui.ViewModel.Settings))
         {
-            ui.ViewModel.SelectedPage = page;
-            ui.Settle();
+            ui.Open(page.Title);
             Shown().Should().Be(page is ProcessPageViewModel);
         }
-        ui.Named<ToggleSwitch>("ShowRunners").IsChecked = false;
-        ui.ViewModel.SelectedPage = ui.ViewModel.Pages[0];
-        ui.Settle();
+        ui.Click(ui.Named<ToggleSwitch>("ShowRunners"));
+        ui.Open("Global");
         (Shown(), ui.Settings.Stored.ShowRunners).Should().Be((false, false));
 
         bool Shown() => ui.Window.GetVisualDescendants().OfType<Views.RunnersPanelView>().Single().IsVisible;
@@ -248,7 +253,7 @@ public sealed class RunnersPanelTests
         ui.Click(ui.Named<Button>("CancelSignIn"));
         ui.Until(() => !ui.ViewModel.Runners.IsSigningIn);
         ui.Settle();
-        ui.ViewModel.LastKill.Should().BeNull("cancelling isn't a failure");
+        ui.Messages.Should().BeEmpty("cancelling isn't a failure");
 
         ui.Click(ui.Named<Button>("SignIn"));
         ui.GitHub.Problem = null;
@@ -305,9 +310,8 @@ public sealed class RunnersPanelTests
     [Fact]
     public Task Screenshots() => TestApp.Run(() =>
     {
-        if (Environment.GetEnvironmentVariable("TASKKILLR_SHOTS") is not { Length: > 0 } folder)
+        if (UiHarness.Shots is null)
             return;
-        Directory.CreateDirectory(folder);
         using (UiHarness ui = Open())
         {
             Shoot(ui, "runners");
@@ -315,7 +319,7 @@ public sealed class RunnersPanelTests
             Shoot(ui, "runners-smallest");
             ui.Drag(ui.Named<Thumb>("MiddleEdge"), 600, 0);
             Shoot(ui, "runners-squeezed");
-            (ui.Window.Width, ui.Window.Height) = (1420, 760);
+            (ui.Window.Width, ui.Window.Height) = (1280, 800);
             ui.Settle();
             ui.Click(ui.RowOf(11));
             Shoot(ui, "runners-details");
@@ -331,11 +335,6 @@ public sealed class RunnersPanelTests
             Shoot(ui, "runners-code");
         }
 
-        void Shoot(UiHarness ui, string name)
-        {
-            ui.Settle();
-            using var file = File.Create(Path.Combine(folder, name + ".png"));
-            ui.Window.CaptureRenderedFrame()!.Save(file, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
-        }
+        static void Shoot(UiHarness ui, string name) => ui.Shoot(name);
     });
 }

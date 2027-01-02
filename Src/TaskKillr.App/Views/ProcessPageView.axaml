@@ -5,10 +5,50 @@
              xmlns:s="using:TaskKillr.Core.Settings"
              x:Class="TaskKillr.App.Views.ProcessPageView"
              x:DataType="vm:ProcessPageViewModel">
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,20,24,16">
+    <UserControl.Styles>
+        <!-- The table's columns, for its heading and its rows -->
+        <Style Selector=":is(Control).project"><Setter Property="Width" Value="130" /></Style>
+        <Style Selector=":is(Control).pid"><Setter Property="Width" Value="58" /></Style>
+        <Style Selector=":is(Control).cpu"><Setter Property="Width" Value="54" /></Style>
+        <Style Selector=":is(Control).memory"><Setter Property="Width" Value="76" /></Style>
+        <Style Selector=":is(Control).gpu"><Setter Property="Width" Value="78" /></Style>
+        <Style Selector=":is(Control).handles"><Setter Property="Width" Value="76" /></Style>
+        <Style Selector=":is(Control).threads"><Setter Property="Width" Value="76" /></Style>
+        <Style Selector=":is(Control).ports"><Setter Property="Width" Value="108" /></Style>
+        <Style Selector=":is(Control).uptime"><Setter Property="Width" Value="64" /></Style>
+        <Style Selector="Button.kill, Panel.kill"><Setter Property="Margin" Value="14,0,0,0" /><Setter Property="Width" Value="46" /></Style>
+
+        <!-- A narrow window leaves out what helps least in choosing what to kill. The details of a picked row still have it. -->
+        <Style Selector="TextBlock.facts"><Setter Property="IsVisible" Value="False" /></Style>
+        <ContainerQuery Name="list" Query="max-width:1060">
+            <Style Selector="TextBlock.facts"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector=":is(Control).threads"><Setter Property="IsVisible" Value="False" /></Style>
+        </ContainerQuery>
+        <ContainerQuery Name="list" Query="max-width:984">
+            <Style Selector=":is(Control).handles"><Setter Property="IsVisible" Value="False" /></Style>
+        </ContainerQuery>
+        <ContainerQuery Name="list" Query="max-width:908">
+            <Style Selector=":is(Control).ports"><Setter Property="IsVisible" Value="False" /></Style>
+        </ContainerQuery>
+        <ContainerQuery Name="list" Query="max-width:800">
+            <Style Selector=":is(Control).gpu"><Setter Property="IsVisible" Value="False" /></Style>
+        </ContainerQuery>
+        <ContainerQuery Name="list" Query="max-width:722">
+            <Style Selector=":is(Control).pid"><Setter Property="IsVisible" Value="False" /></Style>
+            <Style Selector=":is(Control).project"><Setter Property="Width" Value="92" /></Style>
+        </ContainerQuery>
+
+        <Style Selector="Grid.process.ended"><Setter Property="Opacity" Value="0.4" /></Style>
+        <Style Selector="Grid.process Border.pill"><Setter Property="Margin" Value="8,0,0,0" /></Style>
+        <Style Selector="ListBox.files > ListBoxItem">
+            <Setter Property="Padding" Value="0,1" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+    </UserControl.Styles>
+    <Grid Container.Name="list" Container.Sizing="Width" RowDefinitions="Auto,Auto,*,Auto" Margin="24,20,24,16">
         <StackPanel Spacing="4" Margin="0,0,0,10">
             <TextBlock Text="{Binding Title}" Classes="title" />
-            <TextBlock Text="{Binding About}" Classes="quiet" />
+            <TextBlock Text="{Binding Tip}" Classes="quiet" />
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -25,7 +65,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProjectFilterViewModel">
-                        <Button Classes="filter" Classes.current="{Binding IsCurrent}" CommandParameter="{Binding}"
+                        <Button Classes="filter" Classes.on="{Binding IsCurrent}" CommandParameter="{Binding}"
                                 Command="{Binding $parent[ItemsControl].((vm:ProcessPageViewModel)DataContext).FilterCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock Text="{Binding Label}" />
@@ -37,97 +77,98 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <Border Grid.Row="2" Classes="well" ClipToBounds="True">
+        <Border Grid.Row="2" Classes="well">
             <DockPanel>
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,140,58,54,74,76,74,70,108,72,62" Margin="14,8,14,4">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="14,8,14,4">
                     <Button Grid.Column="0" Classes="column" HorizontalAlignment="Left" ToolTip.Tip="The program's name, and what it is"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Name}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="PROCESS" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Name}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="1" Classes="column" HorizontalAlignment="Left" ToolTip.Tip="The project it was started for: whose agent to ask"
+                    <Button Grid.Column="1" Classes="column project" HorizontalContentAlignment="Left" ToolTip.Tip="The project it was started for: whose agent to ask"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Project}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="PROJECT" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Project}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="2" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Process id"
+                    <Button Grid.Column="2" Classes="column pid" HorizontalContentAlignment="Right" ToolTip.Tip="Process id"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Id}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="PID" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Id}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="3" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Share of the whole processor"
+                    <Button Grid.Column="3" Classes="column cpu" HorizontalContentAlignment="Right" ToolTip.Tip="Share of the whole processor"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Cpu}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="CPU" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Cpu}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="4" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Memory only this process uses"
+                    <Button Grid.Column="4" Classes="column memory" HorizontalContentAlignment="Right" ToolTip.Tip="Memory only this process uses"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Memory}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="MEMORY" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Memory}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="5" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Dedicated graphics memory"
+                    <Button Grid.Column="5" Classes="column gpu" HorizontalContentAlignment="Right" ToolTip.Tip="Dedicated graphics memory"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.GpuMemory}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="GPU MEM" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.GpuMemory}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="6" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Files, events and other things it has open"
+                    <Button Grid.Column="6" Classes="column handles" HorizontalContentAlignment="Right" ToolTip.Tip="Files, events and other things it has open"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Handles}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="HANDLES" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Handles}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="7" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Threads"
+                    <Button Grid.Column="7" Classes="column threads" HorizontalContentAlignment="Right" ToolTip.Tip="Threads"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Threads}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="THREADS" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Threads}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="8" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="Network ports it listens on"
+                    <Button Grid.Column="8" Classes="column ports" HorizontalContentAlignment="Right" ToolTip.Tip="Network ports it listens on"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Ports}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="PORTS" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Ports}}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="9" Classes="column" HorizontalAlignment="Right" ToolTip.Tip="How long it has been running"
+                    <Button Grid.Column="9" Classes="column uptime" HorizontalContentAlignment="Right" ToolTip.Tip="How long it has been running"
                             Command="{Binding SortCommand}" CommandParameter="{x:Static s:SortColumn.Uptime}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="label" Text="UP" />
-                            <Path Classes="arrow" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
+                            <Path Classes="chevron" VerticalAlignment="Center" Data="{Binding SortDescending, Converter={x:Static vm:Is.Arrow}}"
                                   IsVisible="{Binding SortBy, Converter={x:Static vm:Is.Column}, ConverterParameter={x:Static s:SortColumn.Uptime}}" />
                         </StackPanel>
                     </Button>
+                    <Panel Grid.Column="10" Classes="kill" />
                 </Grid>
                 <Panel>
                     <TextBlock x:Name="EmptyText" Text="{Binding EmptyText}" Classes="quiet" FontSize="15" IsVisible="{Binding IsEmpty}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <ListBox x:Name="List" Classes="processes" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+                    <ListBox x:Name="List" Classes="table" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProcessRowViewModel">
-                                <Grid Classes="process" Classes.ended="{Binding HasEnded}" ColumnDefinitions="*,140,58,54,74,76,74,70,108,72,62" Background="Transparent">
+                                <Grid Classes="process" Classes.ended="{Binding HasEnded}" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Background="Transparent">
                                 <Grid.ContextMenu>
                                     <ContextMenu>
                                         <MenuItem Header="Kill it and what it started" Click="KillClicked" IsEnabled="{Binding CanKill}" />
@@ -140,27 +181,27 @@
                                 </Grid.ContextMenu>
                                 <StackPanel VerticalAlignment="Center" Spacing="1">
                                     <DockPanel HorizontalAlignment="Left">
-                                        <Border DockPanel.Dock="Right" Classes="pill quiet" IsVisible="{Binding HasEnded}"><TextBlock Text="Ended" /></Border>
-                                        <Border DockPanel.Dock="Right" Classes="pill quiet" IsVisible="{Binding ShowService}"
+                                        <Border DockPanel.Dock="Right" Classes="pill" IsVisible="{Binding HasEnded}"><TextBlock Text="Ended" /></Border>
+                                        <Border DockPanel.Dock="Right" Classes="pill" IsVisible="{Binding ShowService}"
                                                 ToolTip.Tip="Meant to stay up after what started it ends."><TextBlock Text="Service" /></Border>
-                                        <Border DockPanel.Dock="Right" Classes="pill orphan" IsVisible="{Binding ShowOrphaned}"
+                                        <Border DockPanel.Dock="Right" Classes="pill warning" IsVisible="{Binding ShowOrphaned}"
                                                 ToolTip.Tip="Still running after what it depended on ended."><TextBlock Text="Orphaned" /></Border>
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
-                                    <TextBlock Text="{Binding About}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding About}" Foreground="{StaticResource QuietText}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding Project}" Foreground="{StaticResource AccentText}" FontWeight="SemiBold" FontSize="13"
+                                <TextBlock Grid.Column="1" Classes="project" Text="{Binding Project}" Foreground="{StaticResource AccentText}" FontWeight="SemiBold" FontSize="13"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Project}" />
-                                <TextBlock Grid.Column="2" Classes="number" Text="{Binding Id}" />
-                                <TextBlock Grid.Column="3" Classes="number" Text="{Binding Cpu}" />
-                                <TextBlock Grid.Column="4" Classes="number" Text="{Binding Memory}" />
-                                <TextBlock Grid.Column="5" Classes="number" Text="{Binding GpuMemory}" />
-                                <TextBlock Grid.Column="6" Classes="number" Text="{Binding Handles}" />
-                                <TextBlock Grid.Column="7" Classes="number" Text="{Binding Threads}" />
-                                <TextBlock Grid.Column="8" Classes="number" Margin="12,0,0,0" Text="{Binding Ports}" ToolTip.Tip="{Binding AllPorts}" />
-                                <TextBlock Grid.Column="9" Classes="number" Text="{Binding Uptime}" />
-                                <Button Grid.Column="10" Classes="small kill" Content="Kill" Click="KillClicked" IsEnabled="{Binding CanKill}"
-                                        HorizontalAlignment="Right" ToolTip.Tip="Kill it and what it started. No questions asked." />
+                                <TextBlock Grid.Column="2" Classes="number pid" TextAlignment="Right" Text="{Binding Id}" />
+                                <TextBlock Grid.Column="3" Classes="number cpu" TextAlignment="Right" Text="{Binding Cpu}" />
+                                <TextBlock Grid.Column="4" Classes="number memory" TextAlignment="Right" Text="{Binding Memory}" />
+                                <TextBlock Grid.Column="5" Classes="number gpu" TextAlignment="Right" Text="{Binding GpuMemory}" />
+                                <TextBlock Grid.Column="6" Classes="number handles" TextAlignment="Right" Text="{Binding Handles}" />
+                                <TextBlock Grid.Column="7" Classes="number threads" TextAlignment="Right" Text="{Binding Threads}" />
+                                <TextBlock Grid.Column="8" Classes="number ports" TextAlignment="Right" Text="{Binding Ports}" ToolTip.Tip="{Binding AllPorts}" />
+                                <TextBlock Grid.Column="9" Classes="number uptime" TextAlignment="Right" Text="{Binding Uptime}" />
+                                <Button Grid.Column="10" Classes="small danger kill" Padding="0" HorizontalContentAlignment="Center" Content="Kill" Click="KillClicked" IsEnabled="{Binding CanKill}"
+                                        ToolTip.Tip="Kill it and what it started. No questions asked." />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -176,13 +217,14 @@
                     <StackPanel DockPanel.Dock="Top" Spacing="2">
                         <TextBlock Classes="heading" Text="{Binding Selected.Name, FallbackValue=''}" />
                         <TextBlock Classes="quiet" Text="{Binding Selected.StartedBy, FallbackValue=''}" />
+                        <TextBlock x:Name="Facts" Classes="help facts" Text="{Binding Selected.Facts, FallbackValue=''}" />
                     </StackPanel>
                     <Button x:Name="CopyButton" DockPanel.Dock="Bottom" Classes="small" Content="Copy details for an agent" Click="CopySelectedClicked" Margin="0,10,0,0"
                             ToolTip.Tip="What it is, who started it and its command line, ready to paste. Anything that looks like a password or token is hidden." />
                     <DockPanel Margin="0,10,0,0">
                         <TextBlock DockPanel.Dock="Top" Classes="label" Text="COMMAND LINE" Margin="0,0,0,4" />
                         <ScrollViewer>
-                            <SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding Selected.CommandLine, FallbackValue=''}" />
+                            <SelectableTextBlock Classes="code" TextWrapping="Wrap" Text="{Binding Selected.CommandLine, FallbackValue=''}" />
                         </ScrollViewer>
                     </DockPanel>
                 </DockPanel>
@@ -197,7 +239,7 @@
                     <ListBox x:Name="FileList" Classes="files" ItemsSource="{Binding Files}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
-                                <TextBlock Classes="mono" Text="{Binding}" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding}" />
+                                <TextBlock Classes="code" Text="{Binding}" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding}" />
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>

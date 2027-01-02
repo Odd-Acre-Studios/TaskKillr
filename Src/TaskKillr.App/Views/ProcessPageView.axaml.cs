@@ -3,7 +3,6 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using TaskKillr.App.ViewModels;
-using TaskKillr.Platform;
 
 namespace TaskKillr.App.Views;
 
@@ -50,8 +49,8 @@ public sealed partial class ProcessPageView : UserControl
 
     private void RevealClicked(object? sender, RoutedEventArgs e)
     {
-        if (Row(sender)?.Path is { } path)
-            ShellOpen.Reveal(path);
+        if (Row(sender) is { } row)
+            Model?.Reveal(row);
     }
 
     private async void CopyClicked(object? sender, RoutedEventArgs e) => await CopyAsync(Row(sender));

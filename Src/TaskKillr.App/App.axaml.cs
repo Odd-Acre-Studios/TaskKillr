@@ -15,9 +15,7 @@ public sealed partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            RunningApp running = new(Program.CreateHost());
-            if (Program.Instance is { } instance)
-                running.Listen(instance);
+            RunningApp running = new(Program.CreateHost(), Program.Instance);
             running.Window.Opened += (_, _) => running.StartReading();
             desktop.MainWindow = running.Window;
             desktop.Exit += (_, _) => running.Dispose();

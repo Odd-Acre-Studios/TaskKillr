@@ -57,7 +57,7 @@ public sealed partial class GhCli : IGitHub
         }, TimeSpan.FromMinutes(16), cancellationToken);
     }
 
-    public void Open(string url) => ShellOpen.GitHub(url);
+    public void Open(string url) => new ShellOpen().GitHub(url);
 
     /// <summary>
     /// Where gh is: on the PATH, or in its usual folder, since a program doesn't see a PATH changed after it started.

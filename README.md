@@ -10,7 +10,7 @@ A small Windows app for finding and killing stuck game and .NET development proc
   Jobs on a self-hosted GitHub Actions runner are named by their repository, though they run under another account.
 - CPU, memory, GPU memory, handles, threads, ports and uptime for each process. Select one to see its command line, what started
   it, and the files it has open.
-- An **Orphaned** pill for processes still running after what they depended on has ended, counted in the side rail.
+- An **Orphaned** pill for processes still running after what they depended on has ended, counted in amber in the side rail.
 - **Copy details for an agent**, to ask whether a process is still needed before killing it.
 - One click kills a process and what it started. Right-click to kill only that one.
 
@@ -41,9 +41,10 @@ sign-in stays with GitHub CLI; TaskKillr never sees your token. Turn the panel o
 ## Install
 
 Download `TaskKillr-win-Setup.exe` from this repository's Releases page. The app checks for updates shortly after launch and every
-hour, and installs them when you quit.
+hour, and installs them when you quit, or at once when you click **Restart and install** in the side rail.
 
-Settings are in `%APPDATA%\TaskKillr\App\settings.json`, and the log is in `logs` beside it.
+Settings are in `%APPDATA%\TaskKillr\App\settings.json`, and the log is in `logs` beside it. A portable copy keeps both in `Data`
+beside the program, and takes the settings over from there the first time.
 
 ## Build
 

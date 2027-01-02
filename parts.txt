@@ -1,0 +1,15 @@
+# Which version of each shared part this app is on. See Parts/README.md in avalonia-template.
+command-line none The app has no command line.
+logs 1
+look 1
+messages 1
+portable 1
+repo-basics none Not moved yet.
+screens none Not moved yet.
+settings 1
+single-instance 1
+start-with-windows none Not decided yet.
+this-app-card none Not moved yet. The app already uses its ShellOpen.
+tray 1
+updates 1
+window-placement 1

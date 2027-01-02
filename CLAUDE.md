@@ -16,6 +16,7 @@ Src/TaskKillr.Platform/   Win32: reading and killing processes, open files, sett
 Src/TaskKillr.App/        Views, view models, styles (App.axaml).
 Tests/                    One project per layer. Platform tests use real Windows but only processes they start.
 Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png and .ico.
+parts.txt                 Which shared parts of avalonia-template the app is on. Fix a part there first, then copy it here.
 ```
 
 ## Rules worth knowing
@@ -37,12 +38,16 @@ Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png
 - **GitHub allows 5,000 requests an hour** and lists runs only per repository. `RunnerWatch` reads quiet repositories less often;
   count the requests before reading more.
 - **Cancel and Re-run have no confirmation** either: a button whose meaning changes under the pointer is disabled until it leaves.
+- **Colors are only in `Theme/Darkroom.axaml`**, by what they are for. A test checks it.
+- **A narrow window leaves out columns** (`ContainerQuery` in `ProcessPageView.axaml`); the details of a picked row still have those numbers.
 - **Command lines are never logged**, and secrets in them are hidden when copied.
 - Dev copies keep their own data in `%APPDATA%\TaskKillr\Dev` and run beside the installed app.
 
 ## Decided by the owner
 
-- **Tabs:** Global, a line, then .NET, Unity, Unreal, Godot, with Settings at the foot. No tray icon.
+- **Tabs:** Global, a line, then .NET, Unity, Unreal, Godot, with the version and Settings at the foot.
+- **From the shared app standard** (2027-01-01): a tray icon while it runs, and closing the window quits. Opens at 1280x800, never smaller than
+  900x560. No update banner: the version in the rail becomes "Restart and install".
 - **Refresh** is every 60 seconds by default, to save processor time; 2 and 30 are the other choices. Refresh and F5 skip the wait.
 - **An unknown project stays empty** rather than guessed: it decides which agent gets asked before anything is killed.
 - **TaskKillr never lists itself**, and a successful kill's message clears by itself.
