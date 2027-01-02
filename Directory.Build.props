@@ -1,7 +1,7 @@
 <Project>
   <!-- The app's version, for every project. Raise it with Scripts/bump-version.sh; CI releases a version that has no release yet. -->
   <PropertyGroup>
-    <VersionPrefix>0.2.1</VersionPrefix>
+    <VersionPrefix>0.3.0</VersionPrefix>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>TaskKillr</Product>
     <Company>Odd Acre Studios</Company>
