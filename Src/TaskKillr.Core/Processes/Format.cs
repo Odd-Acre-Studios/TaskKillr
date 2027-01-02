@@ -27,14 +27,14 @@ public static class Format
     {
         0 => "-",
         <= 2 => string.Join(", ", ports),
-        _ => $"{ports[0]}, {ports[1]} +{ports.Count - 2}",
+        _ => $"{ports[0]} +{ports.Count - 1}",
     };
 
     /// <summary>A process described in plain text, to paste to the agent that may have started it.</summary>
     public static string ForAgent(TrackedProcess tracked, DateTime nowUtc, Func<string, string> hideSecrets)
     {
         ProcessRecord p = tracked.Process;
-        var lines = new List<string>
+        List<string> lines = new List<string>
         {
             $"Process: {p.Name}, PID {p.Id} ({(tracked.Engine == Engine.DotNet ? ".NET" : tracked.Engine)}, {tracked.Identity.What})",
             $"Started by: {tracked.StartedBy}",

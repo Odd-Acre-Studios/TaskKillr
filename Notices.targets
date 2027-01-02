@@ -1,0 +1,24 @@
+<Project>
+  <!-- Puts the license and everything in THIRD-PARTY-NOTICES.md beside each program that is built: what we ship has to carry its licenses.
+       A program that is never shipped says so with ShipsNotices false. -->
+  <PropertyGroup Condition="'$(OutputType)' != 'Library' And '$(OutputType)' != '' And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(ShipsNotices)' == ''">
+    <ShipsNotices>true</ShipsNotices>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(ShipsNotices)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)Notices\*" LinkBase="licenses" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Licenses that are inside a package, or inside .NET itself, are taken from there, so they always belong to the version in use. -->
+  <Target Name="AddPackageNotices" Condition="'$(ShipsNotices)' == 'true'" AfterTargets="ResolvePackageAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveFrameworkReferences">
+    <ItemGroup>
+      <ShippedFile Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" />
+      <NoticeFolder Include="@(ShippedFile->'$(NuGetPackageRoot)%(NuGetPackageId)/%(NuGetPackageVersion)/')" Package="%(ShippedFile.NuGetPackageId)" />
+      <NoticeFolder Include="@(ResolvedRuntimePack->WithMetadataValue('FrameworkName', 'Microsoft.NETCore.App')->'%(PackageDirectory)/')" Package="%(ResolvedRuntimePack.NuGetPackageId)" />
+      <NoticeFile Include="%(NoticeFolder.Identity)*licen*;%(NoticeFolder.Identity)*third*party*" Package="%(NoticeFolder.Package)" />
+      <None Include="@(NoticeFile)" Link="licenses/%(NoticeFile.Package)/%(NoticeFile.Filename)%(NoticeFile.Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

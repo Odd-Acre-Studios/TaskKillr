@@ -6,7 +6,8 @@ for what it does.
 ## This repository is public
 
 No secrets, real hosts, user folders, emails or machine details, in code, tests, docs or comments. `.gitleaks.toml` enforces it
-in the pre-commit hook and in CI. The update address is stamped in by `ci.yml`'s release job; don't write it in the source.
+in the pre-commit hook and in CI. The address of the app's own page is not in the source either: `Directory.Build.props` takes it from GitHub where the
+release is built.
 
 ## Layout
 
@@ -16,6 +17,7 @@ Src/TaskKillr.Platform/   Win32: reading and killing processes, open files, sett
 Src/TaskKillr.App/        Views, view models, styles (App.axaml).
 Tests/                    One project per layer. Platform tests use real Windows but only processes they start.
 Art/icon.svg              The icon's source; Scripts/gen-icons.sh makes the .png and .ico.
+Scripts/                  What people and CI run; each says at its top what it does. Their logic is C#, in tools/RepoTools.
 parts.txt                 Which shared parts of avalonia-template the app is on. Fix a part there first, then copy it here.
 ```
 
@@ -38,6 +40,9 @@ parts.txt                 Which shared parts of avalonia-template the app is on.
 - **GitHub allows 5,000 requests an hour** and lists runs only per repository. `RunnerWatch` reads quiet repositories less often;
   count the requests before reading more.
 - **Cancel and Re-run have no confirmation** either: a button whose meaning changes under the pointer is disabled until it leaves.
+- **The demo, the pictures and the tests share one pretend PC and GitHub** (`App/Screens/PretendWorld.cs`). A new screen or state is added to
+  `Screens/ScreenState.cs`; a test then checks that no text in it is cut off. Look at the picture too.
+- **Never `var`, and American spelling**: the build and a test check them. GitHub's own "cancelled" is the one exception, in quotes.
 - **Colors are only in `Theme/Darkroom.axaml`**, by what they are for. A test checks it.
 - **A narrow window leaves out columns** (`ContainerQuery` in `ProcessPageView.axaml`); the details of a picked row still have those numbers.
 - **Command lines are never logged**, and secrets in them are hidden when copied.
@@ -59,7 +64,10 @@ Where things stand, and what hasn't been tried for real: `docs/HANDOFF.md`.
 ## Commands
 
 ```bash
-dotnet test --solution TaskKillr.slnx
-TASKKILLR_SHOTS=<folder> dotnet test --project Tests/TaskKillr.App.Tests    # also draws the pages to PNGs
-./Scripts/bump-version.sh [Major|Minor|Patch]                                # pushing a new version to main releases it, once CI passes
+./Scripts/setup.sh                            # once per clone: the tools for the checks, and the hook that looks for secrets
+./Scripts/test.sh
+./Scripts/check-repo.sh                       # secrets in the whole history, the scripts, the CI file
+./Scripts/run.sh -- --demo                   # the app on a pretend PC
+./Scripts/run.sh -- --screenshot <folder>    # a picture of every screen in every state; no window opens
+./Scripts/bump-version.sh [Major|Minor|Patch]   # pushing a new version to main releases it, once CI passes
 ```

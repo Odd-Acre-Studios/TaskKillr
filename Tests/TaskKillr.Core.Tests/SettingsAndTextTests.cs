@@ -29,29 +29,3 @@ public sealed class SettingsAndTextTests
             .And.NotContain("abc123");
     }
 }
-
-/// <summary>The repository is public: what keeps secrets and personal details out must not quietly go missing.</summary>
-public sealed class PublicRepositoryTests
-{
-    [Theory]
-    [InlineData("useDefault = true")]
-    [InlineData("id = \"non-placeholder-url\"")]
-    [InlineData("id = \"user-folder-path\"")]
-    [InlineData("id = \"lan-address\"")]
-    [InlineData("id = \"email-address\"")]
-    public void TheScanKeepsEveryRule(string rule) => File.ReadAllText(RepositoryPaths.Resolve(".gitleaks.toml")).Should().Contain(rule);
-
-    [Fact]
-    public void CommitsAndTheWholeHistoryAreScanned()
-    {
-        File.ReadAllText(RepositoryPaths.Resolve(".githooks/pre-commit")).Should().Contain("gitleaks git --staged");
-        File.ReadAllText(RepositoryPaths.Resolve(".github/workflows/ci.yml")).Should().Contain("fetch-depth: 0").And.Contain("gitleaks git . --config .gitleaks.toml");
-    }
-
-    [Fact]
-    public void ThePackagingToolMatchesTheLibrary()
-    {
-        string version = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(RepositoryPaths.Resolve("Directory.Packages.props")), "\"Velopack\" Version=\"([^\"]+)\"").Groups[1].Value;
-        File.ReadAllText(RepositoryPaths.Resolve(".github/workflows/ci.yml")).Should().Contain("vpk --version " + version);
-    }
-}

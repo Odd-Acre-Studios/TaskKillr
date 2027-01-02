@@ -14,20 +14,20 @@
         <Style Selector=":is(Control).gpu"><Setter Property="Width" Value="78" /></Style>
         <Style Selector=":is(Control).handles"><Setter Property="Width" Value="76" /></Style>
         <Style Selector=":is(Control).threads"><Setter Property="Width" Value="76" /></Style>
-        <Style Selector=":is(Control).ports"><Setter Property="Width" Value="108" /></Style>
+        <Style Selector=":is(Control).ports"><Setter Property="Width" Value="120" /></Style>
         <Style Selector=":is(Control).uptime"><Setter Property="Width" Value="64" /></Style>
         <Style Selector="Button.kill, Panel.kill"><Setter Property="Margin" Value="14,0,0,0" /><Setter Property="Width" Value="46" /></Style>
 
         <!-- A narrow window leaves out what helps least in choosing what to kill. The details of a picked row still have it. -->
         <Style Selector="TextBlock.facts"><Setter Property="IsVisible" Value="False" /></Style>
-        <ContainerQuery Name="list" Query="max-width:1060">
+        <ContainerQuery Name="list" Query="max-width:1072">
             <Style Selector="TextBlock.facts"><Setter Property="IsVisible" Value="True" /></Style>
             <Style Selector=":is(Control).threads"><Setter Property="IsVisible" Value="False" /></Style>
         </ContainerQuery>
-        <ContainerQuery Name="list" Query="max-width:984">
+        <ContainerQuery Name="list" Query="max-width:996">
             <Style Selector=":is(Control).handles"><Setter Property="IsVisible" Value="False" /></Style>
         </ContainerQuery>
-        <ContainerQuery Name="list" Query="max-width:908">
+        <ContainerQuery Name="list" Query="max-width:920">
             <Style Selector=":is(Control).ports"><Setter Property="IsVisible" Value="False" /></Style>
         </ContainerQuery>
         <ContainerQuery Name="list" Query="max-width:800">
@@ -65,10 +65,10 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProjectFilterViewModel">
-                        <Button Classes="filter" Classes.on="{Binding IsCurrent}" CommandParameter="{Binding}"
+                        <Button Classes="filter" Classes.on="{Binding IsCurrent}" ToolTip.Tip="{Binding Tip}" CommandParameter="{Binding}"
                                 Command="{Binding $parent[ItemsControl].((vm:ProcessPageViewModel)DataContext).FilterCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="{Binding Label}" />
+                                <TextBlock Text="{Binding Label}" MaxWidth="240" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Count}" Opacity="0.65" />
                             </StackPanel>
                         </Button>
@@ -230,10 +230,10 @@
                 </DockPanel>
                 <DockPanel Grid.Column="2">
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Classes="small" Content="Look again" Command="{Binding RereadFilesCommand}" />
+                        <Button DockPanel.Dock="Right" Classes="small" Content="Look again" Command="{Binding RereadFilesCommand}" ToolTip.Tip="Reads again which files it has open: those can't be changed or deleted until it lets go." />
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <TextBlock Classes="label" Text="FILES IT HOLDS" VerticalAlignment="Center" />
-                            <TextBlock x:Name="FilesText" Classes="quiet" FontSize="12" Text="{Binding FilesText}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="FilesText" Classes="help" Text="{Binding FilesText}" VerticalAlignment="Center" />
                         </StackPanel>
                     </DockPanel>
                     <ListBox x:Name="FileList" Classes="files" ItemsSource="{Binding Files}">

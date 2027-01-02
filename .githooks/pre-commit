@@ -1,20 +1,18 @@
-#!/usr/bin/env sh
-# TaskKillr pre-commit hook: gitleaks scan of the staged changes, for secrets and for anything that would
-# identify a machine or a person (a real host, a LAN address, a user's folder, an email address); see
-# .gitleaks.toml. This repo is public.
-# Enable once per clone:  git config core.hooksPath .githooks
-# (CI runs the same scan over the full history, so this is the early warning.)
+#!/usr/bin/env bash
+#
+# Stops a commit that has a secret or a personal detail in it; the rules are in .gitleaks.toml. Scripts/setup.sh turns this on.
+# CI looks again, at every commit, but then it is already on GitHub.
+#
+set -euo pipefail
 
+cd "$(git rev-parse --show-toplevel)"
+PATH="$PWD/.tools:$PATH"
 if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "[pre-commit] gitleaks not installed; skipping the scan (CI still runs it)."
-  echo "  Install: winget install gitleaks"
-  exit 0
+    echo "The commit was stopped: gitleaks, which looks for secrets, was not found. Run ./Scripts/setup.sh and try again." >&2
+    exit 1
 fi
-
-if ! gitleaks git --staged --redact --no-banner --config .gitleaks.toml; then
-  echo ""
-  echo "pre-commit stopped: gitleaks found a secret or something identifying in the staged changes."
-  echo "Use placeholders: example.invalid hosts, 192.0.2.x addresses, %USERPROFILE% paths,"
-  echo "someone@example.invalid. For a legitimate build/docs host, add it to the allowlist in .gitleaks.toml."
-  exit 1
+if ! gitleaks git --staged --config .gitleaks.toml --redact --no-banner --verbose; then
+    echo "The commit was stopped: there is a secret or a personal detail in it; see above." >&2
+    echo "Use stand-ins instead: example.com, 192.0.2.1, %USERPROFILE%, someone@example.com. For a real site the app needs, add it to .gitleaks.toml." >&2
+    exit 1
 fi

@@ -1,20 +1,25 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using TaskKillr.App.Services;
 using TaskKillr.Core;
 using TaskKillr.Core.Settings;
-using TaskKillr.Core.Updates;
 
 namespace TaskKillr.App.ViewModels;
 
 /// <summary>The app's settings. Every change saves at once.</summary>
 public sealed partial class SettingsPageViewModel : PageViewModel
 {
+    private const string GearIcon =
+        "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09"
+        + "a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.08-2.9l-.06-.06"
+        + "a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06"
+        + "a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
+
     private readonly AppHost _host;
     private readonly Action _paceChanged;
     private readonly Action _runnersChanged;
 
-    public SettingsPageViewModel(AppHost host, Action paceChanged, Action runnersChanged) : base("Settings", "M4 7h9 M19 7h1 M16 4.5v5 M4 17h1 M11 17h9 M8 14.5v5", "How often to look, what to look for, and updates.")
+    public SettingsPageViewModel(AppHost host, Action paceChanged, Action runnersChanged, MessagesViewModel messages)
+        : base("Settings", GearIcon, "How often to look, what to look for, and which version this is. Ctrl+, opens it too.")
     {
         _host = host;
         _paceChanged = paceChanged;
@@ -25,15 +30,15 @@ public sealed partial class SettingsPageViewModel : PageViewModel
         ShowRunners = s.ShowRunners;
         ProjectFolders = string.Join(Environment.NewLine, s.ProjectFolders);
         ExtraPrograms = string.Join(", ", s.ExtraPrograms);
-        Update = UpdateText.For(host.Updates.State);
-        host.Updates.Changed += state => Update = UpdateText.For(state);
+        ThisApp = new ThisAppViewModel(
+            new ThisApp(AppHost.Name, AppHost.Version, host.Copy == Copy.Demo, host.Paths?.Root, host.Paths?.Logs, AppHost.OffersStartWithWindows),
+            host.Updates, host.Shell, host.AutoStart, host.Log, messages);
     }
 
     public IReadOnlyList<int> RefreshChoices => AppSettings.RefreshChoices;
 
-    public string VersionText => "TaskKillr " + AppHost.Version + (_host.Copy == Copy.Dev ? " (dev)" : "");
-
-    public bool CanOpenLogs => _host.Paths is not null;
+    /// <summary>The last card.</summary>
+    public ThisAppViewModel ThisApp { get; }
 
     [ObservableProperty] public partial int RefreshSeconds { get; set; }
     [ObservableProperty] public partial bool ShowGames { get; set; }
@@ -44,8 +49,6 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     /// <summary>Program names, separated by commas or lines.</summary>
     [ObservableProperty] public partial string ExtraPrograms { get; set; }
-
-    [ObservableProperty] public partial UpdateText Update { get; private set; }
 
     partial void OnRefreshSecondsChanged(int value)
     {
@@ -73,17 +76,4 @@ public sealed partial class SettingsPageViewModel : PageViewModel
 
     private static string[] Split(string? text, params char[] at) =>
         (text ?? "").Split(at, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
-    [RelayCommand]
-    private Task CheckForUpdatesAsync() => _host.Updates.CheckAsync();
-
-    [RelayCommand]
-    private void InstallUpdate() => _host.Updates.RestartAndInstall();
-
-    [RelayCommand]
-    private void OpenLogs()
-    {
-        if (_host.Paths is { } paths)
-            _host.Shell.Folder(paths.Logs);
-    }
 }

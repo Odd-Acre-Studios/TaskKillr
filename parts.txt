@@ -4,12 +4,12 @@ logs 1
 look 1
 messages 1
 portable 1
-repo-basics none Not moved yet.
-screens none Not moved yet.
+repo-basics 1
+screens 1
 settings 1
 single-instance 1
-start-with-windows none Not decided yet.
-this-app-card none Not moved yet. The app already uses its ShellOpen.
+start-with-windows 1
+this-app-card 1
 tray 1
 updates 1
 window-placement 1

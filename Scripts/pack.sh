@@ -1,35 +1,78 @@
 #!/usr/bin/env bash
 #
-# Builds the Velopack installer locally, the way ci.yml does, without publishing
-# anything: for checking a packaging change before it ships.
-# Usage:  ./Scripts/pack.sh [output folder]     (default: artifacts/)
+# Builds what a release contains, without releasing anything: the installer, its update files and, if the app offers it, the portable
+# zip. Use it to check a packaging change before it ships. What the app offers is in Directory.Build.props; see Docs/options.md.
 #
-# Output: <folder>/publish (the self-contained app; TaskKillr.exe there runs uninstalled, with
-# updates disabled) and <folder>/Releases (TaskKillr-win-Setup.exe and the update packages).
-# Needs the vpk tool:  dotnet tool install -g vpk --version 1.2.161
+# Usage:    ./Scripts/pack.sh [--publish-only] [--output folder]
+# Example:  ./Scripts/pack.sh --output artifacts/check
+#
+#   --publish-only   stop before packing: builds only the program's folder, and doesn't need vpk.
+#   --output         where to put it. The default is artifacts/pack. Its folders "publish" and "Releases" are made anew each time.
+#
+# Needs Windows, and vpk, which setup.sh --packaging gets.
 #
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR/.."
-OUT="${1:-artifacts}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+fail() { echo "error: $1" >&2; exit 1; }
 
-version=$(grep -oE '<VersionPrefix>[^<]+</VersionPrefix>' Directory.Build.props \
-    | sed -E 's|</?VersionPrefix>||g' | tr -d '[:space:]')
-# A pre-release label keeps a local pack of the unreleased 0.0.0 from looking like a real version.
-[[ "$version" == "0.0.0" ]] && version="0.0.1-local"
+publish_only=false
+out="$HERE/artifacts/pack"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --publish-only) publish_only=true; shift ;;
+        --output)
+            if [ $# -lt 2 ] || [ -z "$2" ]; then fail "--output needs a folder"; fi
+            case "$2" in /*|[A-Za-z]:*) out="$2" ;; *) out="$PWD/$2" ;; esac
+            shift 2 ;;
+        *) fail "unknown option '$1'. Usage: $0 [--publish-only] [--output folder]" ;;
+    esac
+done
 
-step() { printf '\n==> %s\n' "$1"; }
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    *) fail "the app is for Windows, so this only works there" ;;
+esac
+command -v dotnet >/dev/null 2>&1 || fail "dotnet was not found. Install the .NET 10 SDK."
 
-step "Publishing (win-x64, self-contained)"
-rm -rf "$OUT/publish" "$OUT/Releases"
-dotnet publish Src/TaskKillr.App/TaskKillr.App.csproj --configuration Release --runtime win-x64 \
-    --self-contained true --output "$OUT/publish"
+cd "$HERE"
+# The value of a property in Directory.Build.props.
+property() { tr -d '\r' < Directory.Build.props | sed -n "s|.*<$1>\(.*\)</$1>.*|\1|p"; }
 
-step "Packing $version"
-vpk pack --packId TaskKillr --packVersion "$version" --packDir "$OUT/publish" \
-    --mainExe TaskKillr.exe --runtime win-x64 --packTitle TaskKillr \
-    --icon Src/TaskKillr.App/Assets/icon.ico --outputDir "$OUT/Releases"
+app="$(property Product)"
+version="$(property VersionPrefix)"
+portable="$(property AppPortable)"
+case "$portable" in true|false) ;; *) fail "AppPortable in Directory.Build.props is '$portable'. It must be true or false." ;; esac
+# 0.0.0 means nothing is released yet. Velopack doesn't take it, and this name can't be mistaken for a release.
+if [ "$version" = 0.0.0 ]; then version=0.0.1-local; fi
 
-step "Done: $OUT/Releases"
-ls "$OUT/Releases"
+vpk=""
+if ! $publish_only; then
+    if [ -x .tools/vpk.exe ]; then vpk=.tools/vpk.exe
+    elif command -v vpk >/dev/null 2>&1; then vpk=vpk
+    else fail "vpk was not found. Run: ./Scripts/setup.sh --packaging"
+    fi
+fi
+
+rm -rf "$out/publish" "$out/Releases"
+# The command line goes first, into the same folder: they share .NET, and the app needs more of it.
+if [ -d "Src/$app.Cli" ]; then
+    echo "==> The command line"
+    dotnet publish "Src/$app.Cli" --configuration Release --runtime win-x64 --self-contained true --output "$out/publish" --nologo --verbosity quiet
+fi
+echo "==> The app"
+dotnet publish "Src/$app.App" --configuration Release --runtime win-x64 --self-contained true --output "$out/publish" --nologo --verbosity quiet
+[ -f "$out/publish/$app.exe" ] || fail "the build made no $app.exe"
+# What the notices say about .NET itself can only be checked here: it isn't in an ordinary build.
+ls "$out/publish/licenses/Microsoft.NETCore.App.Runtime.win-x64/"* >/dev/null 2>&1 || fail "the license of .NET isn't in the build; see Notices.targets"
+
+if $publish_only; then echo "Done: $out/publish"; exit 0; fi
+
+echo "==> Packing $version"
+arguments=(pack --packId "$app" --packVersion "$version" --packDir "$out/publish" --mainExe "$app.exe" --runtime win-x64
+    --packTitle "$app" --packAuthors "$(property Company)" --icon "Src/$app.App/Assets/icon.ico" --outputDir "$out/Releases")
+if ! $portable; then arguments+=(--noPortable); fi
+"$vpk" "${arguments[@]}"
+ls "$out/Releases"/*-Setup.exe >/dev/null 2>&1 || fail "vpk made no installer"
+echo "Done: $out/Releases"
+ls -l "$out/Releases"

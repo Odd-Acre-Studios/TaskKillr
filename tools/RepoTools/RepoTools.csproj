@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the scripts in Scripts/ decide, parse or calculate. Each script only starts this. Plain .NET, so it runs on any computer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Never shipped, so it needs no notices beside it. -->
+    <ShipsNotices>false</ShipsNotices>
+  </PropertyGroup>
+</Project>

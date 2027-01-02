@@ -37,9 +37,9 @@ public static class KillPlan
     /// </summary>
     public static IReadOnlyList<ProcessRecord> WithChildren(ProcessRecord target, ProcessTree tree, int ownId)
     {
-        var plan = new List<ProcessRecord>();
-        var seen = new HashSet<int> { ownId };
-        var next = new Queue<ProcessRecord>([target]);
+        List<ProcessRecord> plan = new List<ProcessRecord>();
+        HashSet<int> seen = new HashSet<int> { ownId };
+        Queue<ProcessRecord> next = new Queue<ProcessRecord>([target]);
         while (next.TryDequeue(out ProcessRecord? process))
         {
             if (!seen.Add(process.Id))
@@ -63,7 +63,7 @@ public sealed class KillService(IProcessSource source, IProcessKiller killer, in
     public KillReport Kill(ProcessRecord target, bool withChildren)
     {
         // Read again: the list on screen can be seconds old.
-        var tree = new ProcessTree(source.Read());
+        ProcessTree tree = new ProcessTree(source.Read());
         if (tree.Find(target.Key) is not { } current)
             return new KillReport(true, $"{target.Name} ({target.Id}) had already ended.", 0, false);
 

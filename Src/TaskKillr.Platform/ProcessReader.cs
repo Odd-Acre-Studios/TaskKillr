@@ -42,21 +42,21 @@ public sealed unsafe class ProcessReader : IProcessSource, IDisposable
         {
             Dictionary<int, List<string>> ports = PortReader.Read();
             Dictionary<int, long> gpu = _gpu.Read();
-            var result = new List<ProcessRecord>(400);
-            var details = new Dictionary<ProcessKey, (string?, string?)>();
+            List<ProcessRecord> result = new List<ProcessRecord>(400);
+            Dictionary<ProcessKey, (string?, string?)> details = new Dictionary<ProcessKey, (string?, string?)>();
 
             byte* buffer = Snapshot();
             try
             {
                 for (byte* at = buffer; ;)
                 {
-                    var entry = (Entry*)at;
+                    Entry* entry = (Entry*)at;
                     int id = (int)entry->Id;
                     if (id > 4) // not Idle or System
                     {
-                        var key = new ProcessKey(id, entry->Created);
+                        ProcessKey key = new ProcessKey(id, entry->Created);
                         string name = new(entry->Name, 0, entry->NameLength / sizeof(char));
-                        (string? path, string? line) = _details.TryGetValue(key, out var known) ? known : Details(key);
+                        (string? path, string? line) = _details.TryGetValue(key, out (string? Path, string? Line) known) ? known : Details(key);
                         // A process can be caught before Windows has filled these in: keep asking while it's new.
                         if (path is not null && line is not null || DateTime.UtcNow - key.StartedUtc > TimeSpan.FromSeconds(10))
                             details[key] = (path, line);
@@ -132,7 +132,7 @@ public sealed unsafe class ProcessReader : IProcessSource, IDisposable
     private static string? ProtectedPath(int id)
     {
         char* name = stackalloc char[2048];
-        var query = new ImageName { Id = id, MaximumLength = 2048 * sizeof(char), Name = name };
+        ImageName query = new ImageName { Id = id, MaximumLength = 2048 * sizeof(char), Name = name };
         if (Native.NtQuerySystemInformation(SystemProcessIdInformation, &query, sizeof(ImageName), out _) != 0)
             return null;
         // \Device\HarddiskVolume3\... rather than C:\...
@@ -147,7 +147,7 @@ public sealed unsafe class ProcessReader : IProcessSource, IDisposable
 
     private static readonly Lazy<IReadOnlyList<(string Device, string Drive)>> Drives = new(() =>
     {
-        var found = new List<(string, string)>();
+        List<(string, string)> found = new List<(string, string)>();
         char* target = stackalloc char[512];
         for (char letter = 'A'; letter <= 'Z'; letter++)
         {
@@ -180,7 +180,7 @@ internal static unsafe class PortReader
 
     public static Dictionary<int, List<string>> Read()
     {
-        var found = new Dictionary<int, SortedSet<(int Port, bool Udp)>>();
+        Dictionary<int, SortedSet<(int Port, bool Udp)>> found = new Dictionary<int, SortedSet<(int Port, bool Udp)>>();
         // Row sizes and the offsets of the local port and the owner's id, from the MIB_*ROW_OWNER_PID structures.
         Add(found, udp: false, V4, row: 24, port: 8, owner: 20);
         Add(found, udp: false, V6, row: 56, port: 20, owner: 52);
@@ -253,7 +253,7 @@ internal sealed unsafe class GpuMemoryReader : IDisposable
 
     public Dictionary<int, long> Read()
     {
-        var used = new Dictionary<int, long>();
+        Dictionary<int, long> used = new Dictionary<int, long>();
         if (_query == 0 || Native.PdhCollectQueryData(_query) != 0)
             return used;
         int size = 0;
@@ -264,7 +264,7 @@ internal sealed unsafe class GpuMemoryReader : IDisposable
         {
             if (Native.PdhGetFormattedCounterArray(_counter, Large, ref size, out int count, buffer) != 0)
                 return used;
-            var items = (Item*)buffer;
+            Item* items = (Item*)buffer;
             for (int i = 0; i < count; i++)
             {
                 // "pid_1234_luid_0x..._phys_0", one per GPU.

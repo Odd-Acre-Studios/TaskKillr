@@ -1,0 +1,6 @@
+<Project>
+  <Import Project="Notices.targets" />
+
+  <!-- Avalonia.BuildServices reports every build to AvaloniaUI. This empty target replaces its own, so nothing is sent. -->
+  <Target Name="AvaloniaStats" />
+</Project>

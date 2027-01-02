@@ -35,8 +35,8 @@ public sealed class RunnerTests
     [Fact]
     public void ARunWithNothingRunningAndAJobQueuedIsWaiting()
     {
-        var done = new Job(RunState.Passed, "one", [], Now.AddMinutes(-9));
-        var queued = new Job(RunState.Waiting, "", ["self-hosted", "X64", "unreal"], Now);
+        Job done = new Job(RunState.Passed, "one", [], Now.AddMinutes(-9));
+        Job queued = new Job(RunState.Waiting, "", ["self-hosted", "X64", "unreal"], Now);
         Run run = Active(1, RunState.Running).With([done, queued]);
         run.State.Should().Be(RunState.Waiting);
         run.Runners.Should().BeEmpty();
@@ -61,7 +61,7 @@ public sealed class RunnerTests
     [InlineData("in_progress", "", RunState.Running)]
     [InlineData("completed", "success", RunState.Passed)]
     [InlineData("completed", "timed_out", RunState.Failed)]
-    [InlineData("completed", "cancelled", RunState.Cancelled)]
+    [InlineData("completed", "cancelled", RunState.Canceled)]
     [InlineData("completed", "action_required", RunState.NeedsApproval)]
     public void GitHubsStatesAreNamedPlainly(string status, string conclusion, RunState state) =>
         GitHubJson.Runs("acme/game", FakeGitHub.Runs((1, status, conclusion, Now))).Single().State.Should().Be(state);
@@ -69,7 +69,7 @@ public sealed class RunnerTests
     [Fact]
     public async Task ReadsRunnersRunsAndWhichRunnerEachIsOn()
     {
-        var gitHub = new FakeGitHub();
+        FakeGitHub gitHub = new FakeGitHub();
         RunnerReading read = await new RunnerWatch(gitHub, new FakeTimeProvider(Now)).ReadAsync(TestContext.Current.CancellationToken);
         read.Runners.Select(r => (r.Name, r.Online, r.Busy)).Should().Equal(("alpha", true, true), ("beta", false, false));
         RunList.Telling(read.Runners[0].Tags).Should().Equal("Windows", "unreal");
@@ -82,9 +82,9 @@ public sealed class RunnerTests
     [Fact]
     public async Task QuietRepositoriesAndFinishedJobsAreNotReadEveryTime()
     {
-        var gitHub = new FakeGitHub();
-        var time = new FakeTimeProvider(Now);
-        var watch = new RunnerWatch(gitHub, time);
+        FakeGitHub gitHub = new FakeGitHub();
+        FakeTimeProvider time = new FakeTimeProvider(Now);
+        RunnerWatch watch = new RunnerWatch(gitHub, time);
         await Read();
         Count("quiet/actions/runs?").Should().Be(1);
         Count("runs/1/jobs").Should().Be(1);
@@ -109,7 +109,7 @@ public sealed class RunnerTests
     [Fact]
     public async Task EveryOrganizationRefusingMeansThePermissionIsMissing()
     {
-        var gitHub = new FakeGitHub { Refuse = p => p.Contains("/actions/runners") };
+        FakeGitHub gitHub = new FakeGitHub { Refuse = p => p.Contains("/actions/runners") };
         Func<Task> read = () => new RunnerWatch(gitHub, new FakeTimeProvider(Now)).ReadAsync(TestContext.Current.CancellationToken);
         (await read.Should().ThrowAsync<GitHubException>()).Which.Problem.Should().Be(GitHubProblem.NeedsPermission);
 

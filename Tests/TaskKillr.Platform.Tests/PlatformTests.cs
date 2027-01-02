@@ -38,7 +38,7 @@ public sealed class PlatformTests : IDisposable
     public void ReadsTheMachineQuickly()
     {
         _reader.Read();
-        var clock = Stopwatch.StartNew();
+        Stopwatch clock = Stopwatch.StartNew();
         _reader.Read().Count.Should().BeGreaterThan(20);
         clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
     }
@@ -46,9 +46,9 @@ public sealed class PlatformTests : IDisposable
     [Fact]
     public void SeesThePortsAProcessListensOn()
     {
-        using var tcp = new TcpListener(IPAddress.Loopback, 0);
+        using TcpListener tcp = new TcpListener(IPAddress.Loopback, 0);
         tcp.Start();
-        using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using UdpClient udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         _reader.Read().Single(p => p.Id == Environment.ProcessId).Ports.Should()
             .Contain(((IPEndPoint)tcp.LocalEndpoint).Port.ToString()).And.Contain(((IPEndPoint)udp.Client.LocalEndPoint!).Port + "/udp");
     }
@@ -83,7 +83,7 @@ public sealed class PlatformTests : IDisposable
         try
         {
             ProcessKey real = (await FamilyAsync(parent.Id))[0].Key;
-            var stale = real with { Started = real.Started - 1 };
+            ProcessKey stale = real with { Started = real.Started - 1 };
             new ProcessKiller().Kill([stale])[stale].Should().Be(KillResult.Gone);
             parent.HasExited.Should().BeFalse();
         }
@@ -103,7 +103,7 @@ public sealed class PlatformTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "Starfall", "Starfall.uproject"), "{}");
         File.WriteAllText(Path.Combine(unity, "UnityPlayer.dll"), "");
 
-        var finder = new GameFinder();
+        GameFinder finder = new GameFinder();
         finder.EngineOf(Path.Combine(unreal, "Starfall.exe"), []).Should().Be(Engine.Unreal);
         finder.EngineOf(Path.Combine(unity, "Game.exe"), []).Should().BeNull();
         finder.EngineOf(Path.Combine(unity, "Game.exe"), [unity]).Should().Be(Engine.Unity);
@@ -115,13 +115,13 @@ public sealed class PlatformTests : IDisposable
         string inside = Path.Combine(_folder, "burrow", "Tools");
         Directory.CreateDirectory(inside);
         Directory.CreateDirectory(Path.Combine(_folder, "burrow", ".git"));
-        var start = new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory };
+        ProcessStartInfo start = new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory };
         start.Environment["PWD"] = inside.Replace('\\', '/');
         using Process process = Process.Start(start)!;
         try
         {
             await Task.Delay(200, TestContext.Current.CancellationToken);
-            var finder = new ProjectFinder();
+            ProjectFinder finder = new ProjectFinder();
             IReadOnlyList<string> folders = finder.StartFolders(_reader.Read().Single(p => p.Id == process.Id).Key);
             folders.Should().HaveCount(2, "its working directory and PWD, and nothing else of its environment");
             folders.Select(finder.ProjectAt).Should().Equal(null, "burrow");
@@ -151,7 +151,7 @@ public sealed class PlatformTests : IDisposable
             File.WriteAllText(Path.Combine(_folder, place, "bin", "MyApp.runtimeconfig.json"), "{}");
         }
         Directory.CreateDirectory(Path.Combine(_folder, "repo", ".git"));
-        var finder = new GameFinder();
+        GameFinder finder = new GameFinder();
         finder.EngineOf(Path.Combine(_folder, "repo", "bin", "MyApp.exe"), []).Should().Be(Engine.DotNet);
         finder.EngineOf(Path.Combine(_folder, "repo", "bin", "other.exe"), []).Should().BeNull();
         finder.EngineOf(Path.Combine(_folder, "installed", "bin", "MyApp.exe"), []).Should().BeNull();
@@ -163,8 +163,8 @@ public sealed class PlatformTests : IDisposable
         DateTime started = new(2026, 1, 2, 12, 0, 0, DateTimeKind.Utc);
         Directory.CreateDirectory(_folder);
         File.WriteAllText(Path.Combine(_folder, ".runner"), """{"workFolder":"jobs"}""");
-        var worker = new ProcessRecord(new ProcessKey(5, started.ToFileTimeUtc()), 1, "Runner.Worker.exe") { Path = Path.Combine(_folder, "bin", "Runner.Worker.exe") };
-        var finder = new ProjectFinder();
+        ProcessRecord worker = new ProcessRecord(new ProcessKey(5, started.ToFileTimeUtc()), 1, "Runner.Worker.exe") { Path = Path.Combine(_folder, "bin", "Runner.Worker.exe") };
+        ProjectFinder finder = new ProjectFinder();
 
         Record("earlier", -60);
         finder.JobProject(worker).Should().BeNull("its own job isn't recorded yet, and the last one's is not it");

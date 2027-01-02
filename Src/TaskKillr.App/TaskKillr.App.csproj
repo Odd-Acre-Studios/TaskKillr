@@ -2,7 +2,8 @@
   <!-- The Avalonia app -> TaskKillr.exe. Views and view models only; behavior lives in Core and Platform. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>$(WindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(WindowsMinimum)</SupportedOSPlatformVersion>
     <AssemblyName>TaskKillr</AssemblyName>
     <RootNamespace>TaskKillr.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -13,16 +14,16 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="TaskKillr.App.Tests" />
-    <!-- Where installed copies look for updates. ci.yml passes the repository it runs in, so no address is written in the source. -->
-    <AssemblyMetadata Include="AppRepositoryUrl" Value="$(UpdateRepositoryUrl)" />
+    <AssemblyMetadata Include="AppRepositoryUrl" Value="$(AppRepositoryUrl)" />
+    <AssemblyMetadata Include="AppStartWithWindows" Value="$(AppStartWithWindows)" />
     <AvaloniaResource Include="Assets\icon.ico" />
     <AvaloniaResource Include="Assets\icon.png" />
     <AvaloniaResource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The license ships in the install folder. -->
-    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The typeface's license ships beside the program. All other licenses: Notices.targets. -->
+    <None Update="Assets\Fonts\SpaceGrotesk-OFL.txt" Link="SpaceGrotesk-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,11 +31,9 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
-      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
-      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
-    </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- Draws the screens without a window, for the option to save pictures. 81 KB. -->
+    <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>
 
   <ItemGroup>

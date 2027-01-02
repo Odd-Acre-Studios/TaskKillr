@@ -75,7 +75,7 @@ public sealed partial class GhCli : IGitHub
     {
         if (_find() is not { } gh)
             throw new GitHubException(GitHubProblem.NotInstalled, "GitHub CLI isn't installed.");
-        var start = new ProcessStartInfo(gh)
+        ProcessStartInfo start = new ProcessStartInfo(gh)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -90,9 +90,9 @@ public sealed partial class GhCli : IGitHub
         foreach (string argument in arguments)
             start.ArgumentList.Add(argument);
 
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         stop.CancelAfter(patience);
-        using var process = new Process { StartInfo = start };
+        using Process process = new Process { StartInfo = start };
         try
         {
             process.Start();
@@ -105,7 +105,7 @@ public sealed partial class GhCli : IGitHub
         {
             process.StandardInput.Close();
             Task<string> output = process.StandardOutput.ReadToEndAsync(stop.Token);
-            var errors = new StringBuilder();
+            StringBuilder errors = new StringBuilder();
             while (await process.StandardError.ReadLineAsync(stop.Token).ConfigureAwait(false) is { } line)
             {
                 errors.AppendLine(line);

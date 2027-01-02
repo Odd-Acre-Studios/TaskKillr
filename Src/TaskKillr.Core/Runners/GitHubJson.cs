@@ -33,7 +33,7 @@ public static class GitHubJson
         "completed" => Text(item, "conclusion") switch
         {
             "success" => RunState.Passed,
-            "cancelled" => RunState.Cancelled,
+            "cancelled" => RunState.Canceled,
             "skipped" or "neutral" or "stale" => RunState.Skipped,
             "action_required" => RunState.NeedsApproval,
             _ => RunState.Failed, // failure, timed_out, startup_failure

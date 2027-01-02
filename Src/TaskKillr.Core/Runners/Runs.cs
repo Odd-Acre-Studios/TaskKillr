@@ -11,7 +11,7 @@ public enum RunState
     Running,
     Passed,
     Failed,
-    Cancelled,
+    Canceled,
     Skipped,
     NeedsApproval,
 }

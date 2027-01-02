@@ -75,7 +75,7 @@ public sealed class ProcessTrackerTests
     [Fact]
     public void AnAppRunFromItsRepositoryIsListedAndCanBeOrphaned()
     {
-        var tracker = new ProcessTracker(new EverythingIsDotNet(), Folders, 1, Own);
+        ProcessTracker tracker = new ProcessTracker(new EverythingIsDotNet(), Folders, 1, Own);
         TrackedProcess app = tracker.Track([Make.Process(1, "MyApp.exe", parent: 50, path: @"E:\work\app\bin\MyApp.exe")], TrackerOptions.Default, 0).Single();
         (app.Engine, app.Identity.What, app.Orphaned).Should().Be((Engine.DotNet, "App", true));
     }

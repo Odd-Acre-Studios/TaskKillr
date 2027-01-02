@@ -29,10 +29,10 @@ public sealed class ProcessTracker(IGameFinder games, IProjectFinder projects, i
     /// <param name="timestamp">When the reading was taken, in <see cref="TimeSpan"/> ticks of any steady clock.</param>
     public IReadOnlyList<TrackedProcess> Track(IReadOnlyList<ProcessRecord> processes, TrackerOptions options, long timestamp)
     {
-        var tree = new ProcessTree(processes);
-        var resolved = new Dictionary<ProcessKey, Identity?>();
-        var known = new Dictionary<ProcessKey, Memory>();
-        var result = new List<TrackedProcess>();
+        ProcessTree tree = new ProcessTree(processes);
+        Dictionary<ProcessKey, Identity?> resolved = new Dictionary<ProcessKey, Identity?>();
+        Dictionary<ProcessKey, Memory> known = new Dictionary<ProcessKey, Memory>();
+        List<TrackedProcess> result = new List<TrackedProcess>();
         double elapsed = _readAt is { } before ? timestamp - before : 0;
 
         foreach (ProcessRecord process in processes)

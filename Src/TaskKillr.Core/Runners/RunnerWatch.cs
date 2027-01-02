@@ -39,7 +39,7 @@ public sealed class RunnerWatch(IGitHub gitHub, TimeProvider time)
         DateTimeOffset now = time.GetUtcNow();
         IReadOnlyList<Runner> runners = await ReadRunnersAsync(now, cancellationToken).ConfigureAwait(false);
 
-        var repositories = new List<(string Name, DateTimeOffset Pushed, bool Archived)>();
+        List<(string Name, DateTimeOffset Pushed, bool Archived)> repositories = new List<(string Name, DateTimeOffset Pushed, bool Archived)>();
         foreach (string organization in _organizations)
             repositories.AddRange((await PagesAsync($"orgs/{organization}/repos?sort=pushed", GitHubJson.Repositories, cancellationToken).ConfigureAwait(false)).Where(r => !r.Archived));
         foreach (string gone in _runs.Keys.Except(repositories.Select(r => r.Name)).ToArray())
@@ -55,7 +55,7 @@ public sealed class RunnerWatch(IGitHub gitHub, TimeProvider time)
 
         IReadOnlyList<Run> picked = RunList.Pick(_runs.Values.SelectMany(r => r.Runs), now);
         Run[] unknown = [.. picked.Where(r => r.IsActive || !_jobs.ContainsKey((r.Id, r.Attempt)))];
-        var jobs = (await EachAsync(unknown, async run => await UnlessRefusedAsync(async () => GitHubJson.Jobs(
+        Dictionary<long, IReadOnlyList<Job>> jobs = (await EachAsync(unknown, async run => await UnlessRefusedAsync(async () => GitHubJson.Jobs(
                 await gitHub.GetAsync($"repos/{run.Repository}/actions/runs/{run.Id}/jobs?per_page={PageSize}", cancellationToken).ConfigureAwait(false)))
             .ConfigureAwait(false)).ConfigureAwait(false)).ToDictionary(j => j.Key.Id, j => j.Value ?? []);
 
@@ -94,7 +94,7 @@ public sealed class RunnerWatch(IGitHub gitHub, TimeProvider time)
 
     private async Task<IReadOnlyList<T>> PagesAsync<T>(string path, Func<string, IReadOnlyList<T>> parse, CancellationToken cancellationToken, Func<string, int>? countOf = null)
     {
-        var items = new List<T>();
+        List<T> items = new List<T>();
         for (int page = 1; ; page++)
         {
             string json = await gitHub.GetAsync($"{path}{(path.EndsWith('?') ? "" : "&")}per_page={PageSize}&page={page}", cancellationToken).ConfigureAwait(false);
@@ -119,8 +119,8 @@ public sealed class RunnerWatch(IGitHub gitHub, TimeProvider time)
 
     private static async Task<IReadOnlyCollection<(TItem Key, TResult Value)>> EachAsync<TItem, TResult>(IReadOnlyList<TItem> items, Func<TItem, Task<TResult>> read)
     {
-        var results = new ConcurrentBag<(TItem, TResult)>();
-        using var gate = new SemaphoreSlim(AtOnce);
+        ConcurrentBag<(TItem, TResult)> results = new ConcurrentBag<(TItem, TResult)>();
+        using SemaphoreSlim gate = new SemaphoreSlim(AtOnce);
         await Task.WhenAll(items.Select(async item =>
         {
             await gate.WaitAsync().ConfigureAwait(false);

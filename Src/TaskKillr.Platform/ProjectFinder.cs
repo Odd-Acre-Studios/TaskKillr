@@ -34,7 +34,7 @@ public sealed unsafe class ProjectFinder : IProjectFinder
             // The program is in the runner's bin folder, or bin.<version> once it has updated itself.
             if (Path.GetDirectoryName(Path.GetDirectoryName(worker.Path)) is not { Length: > 0 } runner)
                 return null;
-            var mappings = new DirectoryInfo(Path.Combine(runner, WorkFolder(runner), "_PipelineMapping"));
+            DirectoryInfo mappings = new DirectoryInfo(Path.Combine(runner, WorkFolder(runner), "_PipelineMapping"));
             if (!mappings.Exists)
                 return null;
             FileInfo? job = mappings.EnumerateFiles("PipelineFolder.json", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2 })
@@ -74,7 +74,7 @@ public sealed unsafe class ProjectFinder : IProjectFinder
         {
             if (!Path.IsPathFullyQualified(folder))
                 return null;
-            var at = new DirectoryInfo(folder);
+            DirectoryInfo at = new DirectoryInfo(folder);
             for (int depth = 0; at?.Parent is not null && depth < MaxDepth; depth++, at = at.Parent)
             {
                 if (!at.Exists)
@@ -113,7 +113,7 @@ public sealed unsafe class ProjectFinder : IProjectFinder
             || !Read(process, parameters + 0x38, out ushort length) || !Read(process, parameters + 0x40, out nint directory))
             return [];
 
-        var folders = new List<string>();
+        List<string> folders = new List<string>();
         if (Text(process, directory, length) is { Length: > 0 } working)
             folders.Add(working);
         if (Read(process, parameters + 0x80, out nint environment) && Read(process, parameters + 0x3F0, out nint size) && size is > 0 and <= MaxEnvironment

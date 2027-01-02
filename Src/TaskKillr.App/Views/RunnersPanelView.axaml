@@ -50,7 +50,7 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
-        <Style Selector="TextBlock.workflow"><Setter Property="Width" Value="130" /></Style>
+        <Style Selector="TextBlock.workflow"><Setter Property="Width" Value="130" /><Setter Property="Margin" Value="0,0,10,0" /></Style>
         <Style Selector="TextBlock.time"><Setter Property="Width" Value="64" /></Style>
         <!-- Little room: the project and its runners matter most. Pointing at a run tells the rest. -->
         <ContainerQuery Name="runs" Query="max-width:600">
@@ -61,14 +61,14 @@
     <Panel Margin="24,0,24,16">
     <Border Classes="well">
         <StackPanel>
-            <Button x:Name="RunnersHead" Classes="head" Command="{Binding ToggleCommand}" ToolTip.Tip="Show or hide the runners">
+            <Button x:Name="RunnersHead" Classes="head" Command="{Binding ToggleCommand}" AutomationProperties.Name="GitHub runners" ToolTip.Tip="Shows or hides your build computers and their runs. Hide them to give the processes more room.">
                 <DockPanel>
                     <Panel DockPanel.Dock="Right" VerticalAlignment="Center">
                         <Path Classes="chevron" VerticalAlignment="Center" Data="M1 1 L5 5 L9 1" IsVisible="{Binding IsOpen}" />
                         <Path Classes="chevron" VerticalAlignment="Center" Data="M1 5 L5 1 L9 5" IsVisible="{Binding !IsOpen}" />
                     </Panel>
                     <TextBlock Classes="heading" FontSize="14" Text="GitHub runners" VerticalAlignment="Center" />
-                    <TextBlock x:Name="StaleText" Classes="quiet" FontSize="12" Margin="14,0,0,0" Text="{Binding Stale}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="StaleText" Classes="help" Margin="14,0,0,0" Text="{Binding Stale}" VerticalAlignment="Center" />
                     <!-- Closed: a dot and a name each. -->
                     <StackPanel x:Name="RunnerSummary" Orientation="Horizontal" Spacing="18" Margin="24,0,0,0" IsVisible="{Binding HasSummary}">
                         <ItemsControl ItemsSource="{Binding Runners}" VerticalAlignment="Center">
@@ -93,15 +93,15 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <SelectableTextBlock x:Name="SignInCode" Classes="code" FontSize="18" LetterSpacing="1" Margin="0,0,8,0" VerticalAlignment="Center" Text="{Binding Code}"
                                              IsVisible="{Binding Code, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <Button x:Name="CopyCode" Content="Copy" Click="CopyCodeClicked" IsVisible="{Binding Code, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <Button x:Name="CancelSignIn" Content="Cancel" Command="{Binding CancelSignInCommand}" IsVisible="{Binding IsSigningIn}" />
-                        <Button x:Name="CheckAgain" Content="Check again" Command="{Binding ReadNowCommand}" IsVisible="{Binding IsMissing}" />
-                        <Button x:Name="GetGh" Content="Get GitHub CLI" Classes="main" Command="{Binding GetGhCommand}" IsVisible="{Binding IsMissing}" />
-                        <Button x:Name="SignIn" Content="{Binding SignInText}" Classes="main" Command="{Binding SignInCommand}" IsVisible="{Binding CanSignIn}" />
+                        <Button x:Name="CopyCode" Content="Copy" ToolTip.Tip="Copies the code again, in case something else took its place." Click="CopyCodeClicked" IsVisible="{Binding Code, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button x:Name="CancelSignIn" Content="Cancel" ToolTip.Tip="Stops signing in. You can start again whenever you like." Command="{Binding CancelSignInCommand}" IsVisible="{Binding IsSigningIn}" />
+                        <Button x:Name="CheckAgain" Content="Check again" ToolTip.Tip="Looks for GitHub CLI again, once you have installed it." Command="{Binding ReadNowCommand}" IsVisible="{Binding IsMissing}" />
+                        <Button x:Name="GetGh" Content="Get GitHub CLI" ToolTip.Tip="Opens its page in your browser. It is free, and made by GitHub." Classes="main" Command="{Binding GetGhCommand}" IsVisible="{Binding IsMissing}" />
+                        <Button x:Name="SignIn" Content="{Binding SignInText}" ToolTip.Tip="Gives you a code to type on GitHub's page. TaskKillr never sees your password or token." Classes="main" Command="{Binding SignInCommand}" IsVisible="{Binding CanSignIn}" />
                     </StackPanel>
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                         <TextBlock x:Name="NoticeTitle" Text="{Binding NoticeTitle}" FontWeight="SemiBold" />
-                        <TextBlock Classes="quiet" FontSize="12" Text="{Binding NoticeText}" />
+                        <TextBlock Classes="help" Text="{Binding NoticeText}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -160,6 +160,7 @@
                                 <v:FitPanel Grid.Column="3" Items="{Binding Runners}" ToolTip.Tip="{Binding AllRunners}" />
                                 <TextBlock Grid.Column="4" Classes="number soft time" TextAlignment="Right" Text="{Binding Time}" />
                                 <Button Grid.Column="5" Classes="small act" Classes.danger="{Binding Run.IsActive}" MinHeight="24" Content="{Binding ButtonText}" IsVisible="{Binding HasButton}" IsEnabled="{Binding CanAct}"
+                                        ToolTip.Tip="{Binding ButtonTip}"
                                         Click="ActClicked" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                         </DataTemplate>

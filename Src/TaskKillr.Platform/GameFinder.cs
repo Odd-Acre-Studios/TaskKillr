@@ -40,7 +40,7 @@ public sealed class GameFinder : IGameFinder
         {
             if (!File.Exists(Path.ChangeExtension(program, ".runtimeconfig.json")))
                 return false;
-            var at = new DirectoryInfo(Path.GetDirectoryName(program)!);
+            DirectoryInfo? at = new DirectoryInfo(Path.GetDirectoryName(program)!);
             for (int depth = 0; at is not null && depth < MaxDepth; depth++, at = at.Parent)
             {
                 string git = Path.Combine(at.FullName, ".git");
@@ -62,7 +62,7 @@ public sealed class GameFinder : IGameFinder
     {
         try
         {
-            var at = new DirectoryInfo(folder);
+            DirectoryInfo? at = new DirectoryInfo(folder);
             for (int depth = 0; at is not null && depth < MaxDepth; depth++, at = at.Parent)
             {
                 if (at.Parent is not null && at.EnumerateFiles("*.uproject").Any())

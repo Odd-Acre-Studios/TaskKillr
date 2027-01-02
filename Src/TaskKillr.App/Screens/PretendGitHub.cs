@@ -1,14 +1,18 @@
 using System.Text.Json;
 using TaskKillr.Core.Runners;
 
-namespace TaskKillr.App.Tests;
+namespace TaskKillr.App.Screens;
 
-/// <summary>An organization with three runners. Change <see cref="Runs"/> or <see cref="Problem"/> between readings.</summary>
-internal sealed class FakeGitHub : IGitHub
+/// <summary>GitHub with a made-up organization that has three runners. Change <see cref="Runs"/> or <see cref="Problem"/> between readings.</summary>
+internal sealed class PretendGitHub(DateTimeOffset now) : IGitHub
 {
-    public sealed record FakeRun(long Id, string Project, string Workflow, string State, string Runner, int MinutesAgo, int Took = 0, int Attempt = 1);
+    public sealed record PretendRun(long Id, string Project, string Workflow, string State, string Runner, int MinutesAgo, int Took = 0, int Attempt = 1);
 
-    public List<FakeRun> Runs { get; } =
+    public PretendGitHub() : this(PretendMachine.Now)
+    {
+    }
+
+    public List<PretendRun> Runs { get; } =
     [
         new(1, "wilderness", "Release", "queued", "", 1),
         new(2, "runes", "Server image", "in_progress", "charlie", 2),
@@ -27,11 +31,17 @@ internal sealed class FakeGitHub : IGitHub
     public bool? AskedForPermission { get; private set; }
     public int Readings { get; private set; }
 
+    /// <summary>When set, GitHub takes forever to answer.</summary>
+    public bool IsSilent { get; init; }
+
+    public bool HasRunners { get; init; } = true;
+
     public Task<string> GetAsync(string path, CancellationToken cancellationToken)
     {
+        if (IsSilent)
+            return new TaskCompletionSource<string>().Task.WaitAsync(cancellationToken);
         if (Problem is { } problem)
             throw new GitHubException(problem == GitHubProblem.NeedsPermission ? GitHubProblem.Refused : problem, "no");
-        DateTimeOffset now = FakeMachine.Now;
         lock (Runs)
         {
             object answer;
@@ -42,7 +52,7 @@ internal sealed class FakeGitHub : IGitHub
             else if (path.Contains("/actions/runners"))
             {
                 Readings++;
-                answer = new { runners = new[] { Runner("alpha", true, "Windows", "unreal", "unity", "godot"), Runner("bravo", false, "Windows", "unity", "godot"), Runner("charlie", true, "Linux", "docker", "a-long-custom-tag", "another-one") } };
+                answer = new { runners = HasRunners ? new[] { Runner("alpha", true, "Windows", "unreal", "unity", "godot"), Runner("bravo", false, "Windows", "unity", "godot"), Runner("charlie", true, "Linux", "docker", "a-long-custom-tag", "another-one") } : [] };
             }
             else if (path.StartsWith("orgs/"))
             {
@@ -50,7 +60,7 @@ internal sealed class FakeGitHub : IGitHub
             }
             else if (path.EndsWith("jobs?per_page=100"))
             {
-                FakeRun run = Runs.Single(r => path.Contains($"/runs/{r.Id}/"));
+                PretendRun run = Runs.Single(r => path.Contains($"/runs/{r.Id}/"));
                 answer = new { jobs = run.Runner.Split('+').Select(runner => new { status = Status(run), conclusion = Conclusion(run), runner_name = runner, labels = new[] { "self-hosted", "unreal" }, started_at = now.AddMinutes(-run.MinutesAgo) }) };
             }
             else
@@ -68,15 +78,15 @@ internal sealed class FakeGitHub : IGitHub
         }
     }
 
-    public void Change(long id, Func<FakeRun, FakeRun> change)
+    public void Change(long id, Func<PretendRun, PretendRun> change)
     {
         lock (Runs)
             Runs[Runs.FindIndex(r => r.Id == id)] = change(Runs.Single(r => r.Id == id));
     }
 
-    private static string Status(FakeRun run) => run.State is "queued" or "in_progress" ? run.State : "completed";
+    private static string Status(PretendRun run) => run.State is "queued" or "in_progress" ? run.State : "completed";
 
-    private static string? Conclusion(FakeRun run) => run.State is "queued" or "in_progress" ? null : run.State;
+    private static string? Conclusion(PretendRun run) => run.State is "queued" or "in_progress" ? null : run.State;
 
     private static object Runner(string name, bool busy, params string[] tags) =>
         new { name, status = "online", busy, labels = new[] { "self-hosted", "X64" }.Concat(tags).Select(t => new { name = t }) };

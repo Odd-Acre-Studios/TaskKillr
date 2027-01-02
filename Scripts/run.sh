@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
 #
-# Clean, rebuild, and run the .NET app (TaskKillr.exe). Arguments after the configuration go
-# to the app.
-# Usage:  ./Scripts/run.sh [Debug|Release] [app args...]
+# Builds the app and starts it as a dev copy, with its own settings. What comes after -- goes to the app.
+#
+# Usage:    ./Scripts/run.sh [--release] [-- app options]
+# Example:  ./Scripts/run.sh -- --demo
+#
+#   --release   run the build that ships. Without it: the everyday debug build.
 #
 set -euo pipefail
 
-CONFIGURATION="${1:-Debug}"
-if [[ "$CONFIGURATION" != "Debug" && "$CONFIGURATION" != "Release" ]]; then
-    echo "error: configuration must be 'Debug' or 'Release', got '$CONFIGURATION'" >&2
-    exit 1
-fi
-shift || true
+configuration=Debug
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --release) configuration=Release; shift ;;
+        --) shift; break ;;
+        *) echo "error: unknown option '$1'. Usage: $0 [--release] [-- app options]" >&2; exit 1 ;;
+    esac
+done
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    *) echo "error: the app is for Windows. Here, ./Scripts/test.sh tests its Core." >&2; exit 1 ;;
+esac
+command -v dotnet >/dev/null 2>&1 || { echo "error: dotnet was not found. Install the .NET 10 SDK." >&2; exit 1; }
 
-# Run from the repo root regardless of where the script was invoked.
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR/.."
-
-step() { printf '\n==> %s\n' "$1"; }
-
-step "Cleaning"
-dotnet clean TaskKillr.slnx --configuration "$CONFIGURATION"
-
-step "Building"
-dotnet build TaskKillr.slnx --configuration "$CONFIGURATION"
-
-step "Running TaskKillr  (Ctrl+C to stop)"
-# --no-build: run exactly what was just built, with no implicit rebuild.
-dotnet run --project Src/TaskKillr.App --configuration "$CONFIGURATION" --no-build -- "$@"
+# The app runs in the folder this was started from, so a path given to it means what it says.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+solution="$(ls "$here"/*.slnx)"
+name="$(basename "$solution" .slnx)"
+dotnet run --project "$here/Src/$name.App/$name.App.csproj" --configuration "$configuration" -- "$@"

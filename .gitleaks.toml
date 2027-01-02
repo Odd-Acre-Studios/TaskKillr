@@ -1,85 +1,90 @@
-# gitleaks configuration for TaskKillr.
-#
-# Runs as a pre-commit hook (.githooks/pre-commit) and in CI (ci.yml) over the full history. This repo is
-# public: on top of the bundled default ruleset (keys, tokens, passwords), it keeps out what would identify
-# the machine it was written on: a real host, a LAN address, a user's folder. Placeholders use example.invalid, 192.0.2.x (the
-# documentation range) and %USERPROFILE%.
+# What may not be in this repo: secrets, and anything that gives away a person or a computer. Apps made from this template are public.
+# Checked before each commit (.githooks/pre-commit) and over the whole history (Scripts/check-repo.sh, in CI).
+# Stand-ins that are fine: example.com, 192.0.2.1, %USERPROFILE%, someone@example.com.
 
 [extend]
 useDefault = true
 
 [[rules]]
 id = "non-placeholder-url"
-description = "URL whose host is not on the TaskKillr allowlist (use https://*.example.invalid/ placeholders)"
+description = "A web address that isn't on the list below. Add it there if the app really needs it"
 regex = '''(?i)\b(?:https?|wss?)://(?:[^\s/@"'<>]+@)?([a-z0-9][a-z0-9.-]*)'''
 secretGroup = 1
 keywords = ["http", "ws"]
 
   [[rules.allowlists]]
-  description = "Placeholder, local and build/docs hosts"
+  description = "Stand-ins, this computer, and sites the code and its docs name"
   regexTarget = "secret"
   regexes = [
-    '''(?i)^(.+\.)?example(\.invalid|\.com|\.org|\.net)?$''',
-    '''(?i)^(.+\.)?invalid$''',
+    '''(?i)^(.+\.)?example(\.com|\.org|\.net|\.invalid)?$''',
     '''(?i)^localhost$''',
     '''(?i)^127\.0\.0\.1$''',
     '''(?i)^(.+\.)?github\.com$''',
-    '''(?i)^(.+\.)?githubusercontent\.com$''',
-    '''(?i)^(.+\.)?nuget\.org$''',
     '''(?i)^(.+\.)?microsoft\.com$''',
-    '''(?i)^(.+\.)?avaloniaui\.net$''',
+    '''(?i)^aka\.ms$''',
+    '''(?i)^(.+\.)?nuget\.org$''',
     '''(?i)^(.+\.)?w3\.org$''',
     '''(?i)^scripts\.sil\.org$''',
   ]
 
 [[rules]]
 id = "user-folder-path"
-description = "A Windows user's own folder (C:\\Users\\<name>\\...): write %USERPROFILE% or %APPDATA% instead"
+description = "Someone's own folder on Windows: write %USERPROFILE% or %APPDATA%"
 regex = '''(?i)\b[a-z]:[\\/]+users[\\/]+([a-z0-9._-]+)'''
 secretGroup = 1
 keywords = ["users"]
 
   [[rules.allowlists]]
-  description = "Windows' shared and placeholder user folders"
+  description = "Folders every Windows has, and stand-ins"
   regexTarget = "secret"
-  regexes = [
-    '''(?i)^(public|default|all users|example|someone|user|username|name)\.?$''',
-  ]
+  regexes = ['''(?i)^(public|default|example|someone|user|username|name)\.?$''']
+
+[[rules]]
+id = "mac-home-folder"
+description = "Someone's own folder on a Mac or Linux: write ~"
+regex = '''(?:^|[\s"'`=(])/(?:Users|home)/([A-Za-z0-9._-]+)'''
+secretGroup = 1
+keywords = ["/users/", "/home/"]
+
+  [[rules.allowlists]]
+  description = "Stand-ins, and the folder on GitHub's computers"
+  regexTarget = "secret"
+  regexes = ['''(?i)^(shared|example|someone|user|username|runner)$''']
 
 [[rules]]
 id = "lan-address"
-description = "A private network address (a machine on someone's network): use 127.0.0.1 or 192.0.2.x"
+description = "An address on someone's own network: use 127.0.0.1 or 192.0.2.1"
 regex = '''\b((?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3})\b'''
 secretGroup = 1
 keywords = ["10.", "192.168.", "172."]
 
+  [[rules.allowlists]]
+  description = "Versions of Windows and its SDK, which look the same"
+  regexTarget = "secret"
+  regexes = ['''^10\.0\.\d{5}\.\d+$''']
+
 [[rules]]
 id = "email-address"
-description = "An email address (a person): use someone@example.invalid"
+description = "An email address: use someone@example.com"
 regex = '''(?i)\b[a-z0-9._%+-]+@([a-z0-9.-]+\.[a-z]{2,})\b'''
 secretGroup = 1
 keywords = ["@"]
 
   [[rules.allowlists]]
-  description = "Placeholder and no-reply domains"
-  regexTarget = "secret"
-  regexes = [
-    '''(?i)^(.+\.)?example(\.invalid|\.com|\.org|\.net)$''',
-    '''(?i)^(.+\.)?invalid$''',
-    '''(?i)^users\.noreply\.github\.com$''',
-  ]
+  description = "Stand-ins: anyone at example.com, and \"someone\" anywhere"
+  regexTarget = "match"
+  regexes = ['''(?i)@(.+\.)?example(\.com|\.org|\.net|\.invalid)$''', '''(?i)^someone@''']
 
 [[allowlists]]
-description = "The config itself names the allowed hosts and the shapes it rejects"
-paths = [
-  '''\.gitleaks\.toml$''',
-]
+description = "This file names what it looks for"
+paths = ['''^\.gitleaks\.toml$''']
 
-# The redactor's tests deliberately contain a user folder and a LAN address to prove they are masked. Only
-# those two rules are skipped there; the URL rule and the defaults still apply to the file.
 [[allowlists]]
-description = "Redaction test fixtures"
-targetRules = ["user-folder-path", "lan-address"]
-paths = [
-  '''Tests/TaskKillr\.Core\.Tests/LogRedactorTests\.cs$''',
-]
+description = "Other people's licenses, word for word"
+targetRules = ["non-placeholder-url", "email-address"]
+paths = ['''^Notices/''', '''-OFL\.txt$''']
+
+[[allowlists]]
+description = "These tests prove that the log hides personal details, so they need some that look real"
+targetRules = ["non-placeholder-url", "user-folder-path", "mac-home-folder", "lan-address", "email-address"]
+paths = ['''^Tests/[^/]+\.Core\.Tests/LogRedactorTests\.cs$''']

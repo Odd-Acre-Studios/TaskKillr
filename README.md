@@ -43,6 +43,8 @@ sign-in stays with GitHub CLI; TaskKillr never sees your token. Turn the panel o
 Download `TaskKillr-win-Setup.exe` from this repository's Releases page. The app checks for updates shortly after launch and every
 hour, and installs them when you quit, or at once when you click **Restart and install** in the side rail.
 
+Needs Windows 10 version 2004 or newer. **Start with Windows** is a switch in Settings, off at first.
+
 Settings are in `%APPDATA%\TaskKillr\App\settings.json`, and the log is in `logs` beside it. A portable copy keeps both in `Data`
 beside the program, and takes the settings over from there the first time.
 
@@ -51,13 +53,13 @@ beside the program, and takes the settings over from there the first time.
 Needs the .NET 10 SDK on Windows.
 
 ```bash
-./Scripts/run.sh          # clean, build and run
-dotnet test --solution TaskKillr.slnx
-./Scripts/pack.sh         # build the installer locally
-git config core.hooksPath .githooks    # once per clone: scan each commit for secrets
+./Scripts/setup.sh           # once per clone: gets the tools for the checks, and scans each commit for secrets
+./Scripts/run.sh             # build and run
+./Scripts/run.sh -- --demo   # the same, on a pretend PC where nothing real can be killed
+./Scripts/test.sh
+./Scripts/pack.sh            # build the installer; needs setup.sh --packaging once
 ```
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The bundled Space Grotesk typeface is under the SIL Open Font License, in
-`Src/TaskKillr.App/Assets/Fonts`.
+MIT, see [LICENSE](LICENSE). What it ships from others is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

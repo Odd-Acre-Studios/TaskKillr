@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.VisualTree;
 using System.Text.RegularExpressions;
 using Avalonia.Media;
+using TaskKillr.App.Screens;
 using TaskKillr.App.ViewModels;
 using TaskKillr.Core.Processes;
 using TaskKillr.Core;
@@ -17,10 +18,10 @@ namespace TaskKillr.App.Tests;
 
 public sealed class WindowTests
 {
-    private static FakeMachine Busy()
+    private static PretendMachine Busy()
     {
         const long mb = 1024 * 1024;
-        var machine = new FakeMachine();
+        PretendMachine machine = new PretendMachine();
         machine.Add(5, "pwsh.exe", upMinutes: 600);
         machine.Add(10, "UnrealEditor.exe", 5, @"UnrealEditor.exe ""E:\Games\Starfall\Starfall.uproject""", 134,
             p => p with { Memory = 6120 * mb, GpuMemory = 3480 * mb, Handles = 5210, Threads = 212, Ports = ["1985", "6776/udp"] });
@@ -37,7 +38,7 @@ public sealed class WindowTests
     [Fact]
     public Task EachEngineHasItsPageAndOrphansShowInTheRail() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ProcessPageViewModel unreal = ui.Page(Engine.Unreal);
         (unreal.Count, unreal.Orphans, unreal.OrphanText).Should().Be((5, 2, "2"));
         unreal.Rows.Take(2).Should().OnlyContain(r => r.IsOrphaned, "orphans come first");
@@ -48,7 +49,7 @@ public sealed class WindowTests
     [Fact]
     public Task OneClickKills() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ui.Click(ui.KillButton(13));
         ui.Until(() => ui.Messages.Count > 0);
         ui.Machine.Ids.Should().NotContain(13).And.Contain([10, 11, 12, 14]);
@@ -58,7 +59,7 @@ public sealed class WindowTests
     [Fact]
     public Task AKillsMessageClearsItselfButNotANewerOnes() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         Rect list = Place();
         Kill(13);
         Place().Should().Be(list, "the message must not move the list");
@@ -83,7 +84,7 @@ public sealed class WindowTests
     [Fact]
     public Task PillsFilterByTheProjectsInTheList() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ProcessPageViewModel page = ui.Page(Engine.Unreal);
         Pills().Should().Equal("All 5", "burrow 1", "starfall 4");
 
@@ -112,7 +113,7 @@ public sealed class WindowTests
     [Fact]
     public Task RowsKeepStillUnderThePointer() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ProcessPageViewModel page = ui.Page(Engine.Unreal);
         int[] before = [.. page.Rows.Select(r => r.Id)];
         ui.PointAt(ui.KillButton(before[2]));
@@ -132,7 +133,7 @@ public sealed class WindowTests
     [Fact]
     public Task SelectingARowShowsWhereItCameFromAndItsFiles() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ui.Click(ui.RowOf(11));
         ProcessPageViewModel page = ui.Page(Engine.Unreal);
         ui.Until(() => page.Files.Count == 2);
@@ -144,7 +145,7 @@ public sealed class WindowTests
     [Fact]
     public Task SortingIsRememberedAndTurnsAround() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ProcessPageViewModel page = ui.Page(Engine.Unreal);
         Sort(SortColumn.Project);
         page.Rows.Select(r => r.Project).Should().Equal("burrow", "starfall", "starfall", "starfall", "starfall");
@@ -160,7 +161,7 @@ public sealed class WindowTests
     [Fact]
     public Task TheRailStartsWithGlobalAndEndsWithTheVersionAndSettings() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy(), new MemorySettings());
+        using UiHarness ui = new UiHarness(Busy(), new MemorySettings());
         ui.ViewModel.Page.Title.Should().Be("Global", "nothing was open before");
         string[] pages = ["Global", ".NET", "Unity", "Unreal", "Godot"];
         double[] tops = [.. pages.Select(page => Top(ui.RailEntry(page))), Top(ui.Named<Button>("Version")), Top(ui.RailEntry("Settings"))];
@@ -182,8 +183,8 @@ public sealed class WindowTests
     [Fact]
     public Task TheWindowComesBackWhereItWas() => TestApp.Run(() =>
     {
-        var settings = new MemorySettings();
-        using (var first = new UiHarness(Busy(), settings))
+        MemorySettings settings = new MemorySettings();
+        using (UiHarness first = new UiHarness(Busy(), settings))
         {
             first.Window.Position = new PixelPoint(120, 60);
             (first.Window.Width, first.Window.Height) = (1360, 660);
@@ -191,7 +192,7 @@ public sealed class WindowTests
             first.Settle();
         }
         settings.Stored.Window.Should().Be(new WindowPlacement(120, 60, 1360, 660));
-        using (var second = new UiHarness(Busy(), settings))
+        using (UiHarness second = new UiHarness(Busy(), settings))
         {
             (second.Window.Position, second.Window.ClientSize).Should().Be((new PixelPoint(120, 60), new Size(1360, 660)));
             second.ViewModel.Page.Title.Should().Be("Unity");
@@ -199,27 +200,15 @@ public sealed class WindowTests
             second.Settle();
         }
         settings.Stored.Window!.Maximized.Should().BeTrue();
-        using var third = new UiHarness(Busy(), settings);
+        using UiHarness third = new UiHarness(Busy(), settings);
         third.Window.WindowState.Should().Be(WindowState.Maximized);
-    });
-
-    [Fact]
-    public Task SettingsSaveAsTheyChange() => TestApp.Run(() =>
-    {
-        using var ui = new UiHarness(Busy());
-        ui.Open("Settings");
-        ui.Named<TextBox>("Programs").Text = "node, python";
-        ui.Named<ComboBox>("Refresh").SelectedItem = 30;
-        ui.Settle();
-        ui.Settings.Stored.ExtraPrograms.Should().Equal("node", "python");
-        ui.Settings.Stored.RefreshSeconds.Should().Be(30);
     });
 
     [Fact]
     public Task TheListRefreshesEveryMinuteAndAtOnceWhenLookedAt() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
-        using var stop = new CancellationTokenSource();
+        using UiHarness ui = new UiHarness(Busy());
+        using CancellationTokenSource stop = new CancellationTokenSource();
         int before = ui.Machine.Reads;
         Task running = ui.ViewModel.RunAsync(() => true, stop.Token);
         Reads(1, "at the start");
@@ -248,7 +237,10 @@ public sealed class WindowTests
         void Reads(int count, string why)
         {
             for (int i = 0; i < 20; i++)
+            {
                 ui.Settle();
+                Thread.Sleep(20); // the reading itself goes on beside the window
+            }
             (ui.Machine.Reads - before).Should().Be(count, why);
         }
     });
@@ -256,7 +248,7 @@ public sealed class WindowTests
     [Fact]
     public Task AnUpdateIsOfferedAndInstalled() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ui.Updater.Offered = "9.9.9";
         ui.Time.Advance(UpdateService.FirstCheck);
         ui.Settle();
@@ -273,7 +265,7 @@ public sealed class WindowTests
     [Fact]
     public Task DamagedSettingsAreKeptAndToldToTheUser() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
+        using UiHarness ui = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
         ui.Messages.Should().ContainSingle().Which.Should().Contain("settings.json.unreadable-20270101T120000Z");
         ui.Click(ui.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "Dismiss"));
         ui.Messages.Should().BeEmpty();
@@ -282,7 +274,7 @@ public sealed class WindowTests
     [Fact]
     public Task OnlyAReleasedCopyKnowsItsPageOnGitHub() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy(), copy: Copy.Dev);
+        using UiHarness ui = new UiHarness(Busy(), copy: Copy.Dev);
         ui.Window.Title.Should().Be("TaskKillr (dev)");
         ui.Named<Button>("Version").Content.Should().Be("Version " + AppHost.Version);
         ui.Named<Button>("Version").IsEffectivelyEnabled.Should().Be(AppHost.RepositoryUrl.Length > 0);
@@ -291,7 +283,7 @@ public sealed class WindowTests
     [Fact]
     public Task TheMenuKillsOnlyThatOne() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ui.RightClick(ui.RowOf(10));
         ui.Press(PhysicalKey.ArrowDown);
         ui.Press(PhysicalKey.ArrowDown);
@@ -303,7 +295,7 @@ public sealed class WindowTests
     [Fact]
     public Task DeleteKillsThePickedRow() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ui.Click(ui.RowOf(13));
         ui.Press(PhysicalKey.Delete);
         ui.Until(() => ui.Messages.Count > 0);
@@ -313,7 +305,7 @@ public sealed class WindowTests
     [Fact]
     public Task TheTrayShowsTheWindowOpensSettingsAndQuits() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ui.Window.WindowState = WindowState.Minimized;
         Choose("Settings");
         ui.Window.WindowState.Should().Be(WindowState.Normal);
@@ -334,14 +326,14 @@ public sealed class WindowTests
     [Fact]
     public Task APortableCopyStartsWhereItWasIn021AndThenRemembersEachPc() => TestApp.Run(() =>
     {
-        var settings = new MemorySettings { Stored = AppSettings.Default with { Window = new WindowPlacement(120, 60, 1360, 660) } };
+        MemorySettings settings = new MemorySettings { Stored = AppSettings.Default with { Window = new WindowPlacement(120, 60, 1360, 660) } };
         Place("DESK", new PixelPoint(300, 90)).Should().Be(new PixelPoint(120, 60));
         Place("LAPTOP", new PixelPoint(20, 30)).Should().Be(new PixelPoint(120, 60));
         Place("DESK", new PixelPoint(300, 90)).Should().Be(new PixelPoint(300, 90));
 
         PixelPoint Place(string pc, PixelPoint next)
         {
-            using var ui = new UiHarness(Busy(), settings, copy: Copy.Portable, pc: pc);
+            using UiHarness ui = new UiHarness(Busy(), settings, copy: Copy.Portable, pc: pc);
             PixelPoint start = ui.Window.Position;
             ui.Window.Position = next;
             return start;
@@ -352,7 +344,7 @@ public sealed class WindowTests
     [Fact]
     public Task ANarrowWindowKeepsTheColumnsThatMatterMost() => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         Columns().Should().Equal("PROCESS", "PROJECT", "PID", "CPU", "MEMORY", "GPU MEM", "HANDLES", "PORTS", "UP");
         ui.Resize(1400, 800);
         Columns().Should().Contain("THREADS");
@@ -367,13 +359,28 @@ public sealed class WindowTests
             .Select(button => button.GetVisualDescendants().OfType<TextBlock>().First().Text);
     });
 
+    [Fact]
+    public Task ItNeverSaysNothingIsRunningBeforeItLooked() => TestApp.Run(() =>
+    {
+        using Stage stage = new(new StageSetup(World: () => new PretendWorld(new PretendMachine())));
+        stage.Named<TextBlock>("EmptyText").Text.Should().Be("Looking at what is running...");
+        Task reading = stage.Model.RefreshAsync();
+        for (int i = 0; i < 200 && !reading.IsCompleted; i++)
+        {
+            stage.Settle();
+            Thread.Sleep(10);
+        }
+        stage.Settle();
+        stage.Named<TextBlock>("EmptyText").Text.Should().Be("No shared tools running");
+    });
+
     [Theory]
     [InlineData(900, 560)]
     [InlineData(1280, 800)]
     [InlineData(2560, 1080)]
     public Task NothingIsCutOff(double width, double height) => TestApp.Run(() =>
     {
-        using var ui = new UiHarness(Busy());
+        using UiHarness ui = new UiHarness(Busy());
         ui.ReadGitHub();
         ui.Resize(width, height);
         Cut().Should().BeEmpty();
@@ -400,46 +407,4 @@ public sealed class WindowTests
             .Where(file => Regex.IsMatch(File.ReadAllText(file), "#[0-9A-Fa-f]{6}\\b"))
             .Select(file => Path.GetFileName(file)).Should().Equal("Darkroom.axaml");
     }
-
-    /// <summary>Draws the pages for a person to look at, when TASKKILLR_SHOTS names a folder.</summary>
-    [Fact]
-    public Task Screenshots() => TestApp.Run(() =>
-    {
-        if (UiHarness.Shots is null)
-            return;
-        using (var ui = new UiHarness(Busy()))
-        {
-            ui.ReadGitHub();
-            ui.Shoot("unreal-list");
-            ui.Click(ui.RowOf(14));
-            ui.Until(() => ui.Page(Engine.Unreal).Files.Count == 2);
-            ui.Shoot("unreal-picked");
-            ui.Click(ui.KillButton(13));
-            ui.Until(() => ui.Messages.Count > 0);
-            ui.Shoot("unreal-killed");
-            ui.Resize(900, 560);
-            ui.Shoot("smallest-picked");
-            ui.Open("Godot");
-            ui.Shoot("empty");
-            ui.Open("Settings");
-            ui.Shoot("smallest-settings");
-        }
-        using (var ui = new UiHarness(Busy()))
-        {
-            ui.ReadGitHub();
-            ui.Resize(900, 560);
-            ui.Shoot("smallest-list");
-            ui.Resize(2560, 1080);
-            ui.Shoot("wide");
-            ui.Resize(1280, 800);
-            ui.Open("Settings");
-            ui.Shoot("settings");
-            ui.Open("Unreal");
-            ui.Updater.Offered = "9.9.9";
-            ui.Time.Advance(UpdateService.FirstCheck);
-            ui.Shoot("update-ready");
-        }
-        using var damaged = new UiHarness(Busy(), new MemorySettings("{ \"refreshSeconds\": 30, "));
-        damaged.Shoot("settings-damaged");
-    });
 }

@@ -1,3 +1,6 @@
+# Tools for this repo only (see Scripts/pack.sh)
+.tools/
+
 # .NET packaging (Scripts/pack.sh, ci.yml)
 artifacts/
 publish/

@@ -35,10 +35,10 @@ public sealed class ProcessKiller : IProcessKiller
     {
         // Windows doesn't reuse an id while someone holds a handle to the process, so holding these keeps each id
         // meaning the same process however long the prompt stays open.
-        var held = new List<SafeProcessHandle>();
+        List<SafeProcessHandle> held = new List<SafeProcessHandle>();
         try
         {
-            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"))
+            ProcessStartInfo start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"))
             {
                 UseShellExecute = true,
                 Verb = "runas",
@@ -60,7 +60,7 @@ public sealed class ProcessKiller : IProcessKiller
             taskkill?.WaitForExit(TimeSpan.FromSeconds(15));
             return true;
         }
-        catch (Win32Exception refused) when (refused.NativeErrorCode == Native.Cancelled)
+        catch (Win32Exception refused) when (refused.NativeErrorCode == Native.Canceled)
         {
             return false;
         }

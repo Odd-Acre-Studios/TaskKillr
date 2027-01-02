@@ -50,7 +50,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(ShowRunners));
             Runners.ReadNow();
-        });
+        }, Messages);
         Page = Pages.Append(Settings).FirstOrDefault(page => page.Title == host.Settings.Current.OpenPage) ?? Pages[0];
         Page.IsOpen = true;
         host.Updates.Changed += _ =>
@@ -158,7 +158,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         while (!cancellationToken.IsCancellationRequested)
         {
             // Made before reading, so asking for a refresh during one isn't missed.
-            using var pause = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using CancellationTokenSource pause = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _pause = pause;
             if (wanted())
             {
@@ -179,7 +179,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             AppSettings s = _host.Settings.Current;
-            var options = new TrackerOptions(s.ShowGames, s.ProjectFolders, s.ExtraPrograms);
+            TrackerOptions options = new TrackerOptions(s.ShowGames, s.ProjectFolders, s.ExtraPrograms);
             IReadOnlyList<TrackedProcess> tracked = await Task.Run(() =>
                 _host.Tracker.Track(_host.Source.Read(), options, Stopwatch.GetElapsedTime(0).Ticks));
             foreach (ProcessPageViewModel page in _lists)

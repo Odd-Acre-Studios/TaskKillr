@@ -13,6 +13,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
     Func<ProcessRowViewModel, bool, Task> kill, Action sortChanged) : PageViewModel(title, icon, tip)
 {
     private IReadOnlyList<TrackedProcess> _latest = [];
+    private bool _wasRead;
     private bool _arranging;
     private string? _project;
     private CancellationTokenSource? _reading;
@@ -20,7 +21,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
     public Engine Engine { get; } = engine;
     public ObservableCollection<ProcessRowViewModel> Rows { get; } = [];
     public bool IsEmpty => Rows.Count == 0;
-    public string EmptyText => _project is not null && _latest.Count > 0 ? "Nothing running for this project" : Engine == Engine.Global ? "No shared tools running" : $"Nothing from {Title} is running";
+    public string EmptyText => !_wasRead ? "Looking at what is running..." : _project is not null && _latest.Count > 0 ? "Nothing running for this project" : Engine == Engine.Global ? "No shared tools running" : $"Nothing from {Title} is running";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
@@ -56,6 +57,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
 
     public void Show(IReadOnlyList<TrackedProcess> all)
     {
+        _wasRead = true;
         _latest = [.. all.Where(t => t.Engine == Engine)];
         Count = _latest.Count;
         Orphans = _latest.Count(t => t.Orphaned);
@@ -78,7 +80,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
     // Pills are kept and updated rather than remade, so a refresh can't swallow a click on one.
     private void ShowFilters()
     {
-        var projects = new SortedSet<string>(_latest.Select(t => t.Project ?? ""), StringComparer.OrdinalIgnoreCase);
+        SortedSet<string> projects = new SortedSet<string>(_latest.Select(t => t.Project ?? ""), StringComparer.OrdinalIgnoreCase);
         // The chosen project keeps its pill after its last process ends: the list shouldn't widen by itself.
         if (_project is not null)
             projects.Add(_project);
@@ -211,7 +213,7 @@ public sealed partial class ProcessPageViewModel(AppHost host, Engine engine, st
     private async Task ReadFilesAsync(ProcessRowViewModel? row)
     {
         _reading?.Cancel();
-        var reading = _reading = new CancellationTokenSource();
+        CancellationTokenSource reading = _reading = new CancellationTokenSource();
         Files = [];
         FilesText = row is null ? "" : "Looking up its files...";
         if (row is null)

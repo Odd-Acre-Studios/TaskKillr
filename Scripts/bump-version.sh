@@ -1,64 +1,15 @@
 #!/usr/bin/env bash
-# Bumps <VersionPrefix> in Directory.Build.props: the app version.
 #
-# That value is the single source of truth. On every push to main, once its checks pass, ci.yml
-# reads it and creates a release if none exists for that version yet, so there is no
-# pipeline-side commit. 0.0.0 never releases.
+# Raises the app's version, <VersionPrefix> in Directory.Build.props. Once that is committed and on main, CI releases it, so only raise it
+# when a release is wanted.
 #
-# Default bumps Patch. Pass Minor or Major to bump those instead; lower segments reset
-# to zero.
+# Usage:    ./Scripts/bump-version.sh [Major|Minor|Patch]
+# Example:  ./Scripts/bump-version.sh Minor      1.0.5 becomes 1.1.0
 #
-# Usage:
-#   ./Scripts/bump-version.sh                # 1.0.0 -> 1.0.1
-#   ./Scripts/bump-version.sh Minor          # 1.0.5 -> 1.1.0
-#   ./Scripts/bump-version.sh Major          # 1.4.2 -> 2.0.0
-
+#   Without a word it raises the last number: 1.0.5 becomes 1.0.6.
+#
 set -euo pipefail
 
-part="${1:-Patch}"
-case "$part" in
-    Major|Minor|Patch) ;;
-    *) echo "Usage: $0 [Major|Minor|Patch]" >&2; exit 1 ;;
-esac
-
-script_dir="$(cd "$(dirname "$0")" && pwd)"
-repo_root="$(dirname "$script_dir")"
-props="$repo_root/Directory.Build.props"
-
-if [[ ! -f "$props" ]]; then
-    echo "Directory.Build.props not found at $props" >&2
-    exit 1
-fi
-
-current=$(grep -oE '<VersionPrefix>[^<]+</VersionPrefix>' "$props" \
-    | sed -E 's|</?VersionPrefix>||g' \
-    | tr -d '[:space:]')
-
-if [[ -z "$current" ]]; then
-    echo "<VersionPrefix> not found in $props" >&2
-    exit 1
-fi
-
-IFS=. read -r major minor patch <<< "$current"
-
-if [[ -z "${major:-}" || -z "${minor:-}" || -z "${patch:-}" ]]; then
-    echo "VersionPrefix '$current' is not in Major.Minor.Patch form" >&2
-    exit 1
-fi
-
-case "$part" in
-    Major) major=$((major + 1)); minor=0; patch=0 ;;
-    Minor) minor=$((minor + 1)); patch=0 ;;
-    Patch) patch=$((patch + 1)) ;;
-esac
-
-next="$major.$minor.$patch"
-
-# GNU sed (Linux, Git Bash on Windows) takes -i directly; BSD sed (macOS) needs -i ''.
-if sed --version >/dev/null 2>&1; then
-    sed -i -E "s|<VersionPrefix>[^<]+</VersionPrefix>|<VersionPrefix>$next</VersionPrefix>|" "$props"
-else
-    sed -i '' -E "s|<VersionPrefix>[^<]+</VersionPrefix>|<VersionPrefix>$next</VersionPrefix>|" "$props"
-fi
-
-echo "Bumped $current -> $next ($part)"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+command -v dotnet >/dev/null 2>&1 || { echo "error: dotnet was not found. Install the .NET 10 SDK." >&2; exit 1; }
+dotnet run --project tools/RepoTools -- bump-version "$@"

@@ -18,7 +18,7 @@ public sealed class AppSettingsTests
     [Fact]
     public void AFileFrom021KeepsEverySetting()
     {
-        MemorySettingsFile file = new(File.ReadAllText(RepositoryPaths.Resolve("Tests/Data/settings-0.2.1.json")));
+        MemorySettingsFile file = new(Repository.Read("Tests/Data/settings-0.2.1.json"));
         using SettingsKeeper<AppSettings> keeper = Open(file);
 
         keeper.Problem.Should().BeNull();

@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using TaskKillr.App.Screens;
 using TaskKillr.App.ViewModels;
 using TaskKillr.Core.Processes;
 using TaskKillr.Core.Runners;
@@ -12,12 +13,12 @@ namespace TaskKillr.App.Tests;
 
 public sealed class RunnersPanelTests
 {
-    private static UiHarness Open(FakeGitHub? gitHub = null, MemorySettings? settings = null)
+    private static UiHarness Open(PretendGitHub? gitHub = null, MemorySettings? settings = null)
     {
-        var machine = new FakeMachine();
+        PretendMachine machine = new PretendMachine();
         machine.Add(10, "UnrealEditor.exe", line: @"UnrealEditor.exe ""E:\Games\Starfall\Starfall.uproject""");
         machine.Add(11, "ShaderCompileWorker.exe", 10);
-        var ui = new UiHarness(machine, settings, gitHub);
+        UiHarness ui = new UiHarness(machine, settings, gitHub);
         ui.ReadGitHub();
         return ui;
     }
@@ -37,8 +38,8 @@ public sealed class RunnersPanelTests
         panel.Runners.Select(r => $"{r.Name} {r.Status}: {string.Join(" ", r.Tags)}").Should().Equal(
             "alpha Busy: Windows unreal unity godot", "bravo Idle: Windows unity godot", "charlie Busy: Linux docker a-long-custom-tag another-one");
         panel.Runs.Select(r => $"{r.Status} {r.Project} {string.Join("+", r.Runners)} {r.Time} {r.ButtonText}".Trim()).Should().Equal(
-            "Waiting wilderness – 1m Cancel", "Running runes charlie 2m Cancel", "Running starfall alpha 6m Cancel", "Failed burrow bravo+alpha+charlie 11m Re-run",
-            "Passed starfall bravo 9m", "Passed emberlight GitHub 14m", "Cancelled burrow alpha 3m Re-run");
+            "Waiting wilderness \u2013 1m Cancel", "Running runes charlie 2m Cancel", "Running starfall alpha 6m Cancel", "Failed burrow bravo+alpha+charlie 11m Re-run",
+            "Passed starfall bravo 9m", "Passed emberlight GitHub 14m", "Canceled burrow alpha 3m Re-run");
         Run(ui, 1).StatusTip.Should().Be("Waiting for a free runner with: unreal");
     });
 
@@ -52,7 +53,7 @@ public sealed class RunnersPanelTests
             NamesOf(usual).Shown.Should().Be(3, "so does the smallest");
         }
 
-        FakeGitHub gitHub = new();
+        PretendGitHub gitHub = new();
         gitHub.Change(4, run => run with { Runner = "bravo+alpha+charlie+delta-build-machine" });
         using UiHarness ui = Open(gitHub);
         ui.Resize(1900, 800);
@@ -78,7 +79,7 @@ public sealed class RunnersPanelTests
     [Fact]
     public Task DraggingItsEdgesResizesItAndThatIsRemembered() => TestApp.Run(() =>
     {
-        var settings = new MemorySettings { Stored = AppSettings.Default with { OpenPage = "Unreal" } };
+        MemorySettings settings = new MemorySettings { Stored = AppSettings.Default with { OpenPage = "Unreal" } };
         using (UiHarness ui = Open(settings: settings))
         {
             ui.Drag(ui.Named<Thumb>("TopEdge"), 0, -160);
@@ -105,7 +106,7 @@ public sealed class RunnersPanelTests
 
         static (double Width, double Height) Size(UiHarness ui)
         {
-            var lists = ui.Named<Grid>("RunnersLists");
+            Grid lists = ui.Named<Grid>("RunnersLists");
             return (lists.ColumnDefinitions[0].ActualWidth, lists.RowDefinitions[1].ActualHeight);
         }
     });
@@ -124,10 +125,10 @@ public sealed class RunnersPanelTests
         ui.Until(() => ui.GitHub.Acted.Count == 3);
         ui.GitHub.Acted.Should().BeEquivalentTo([(RunAction.Cancel, "acme/starfall", 3L), (RunAction.RerunFailed, "acme/burrow", 4L), (RunAction.RerunAll, "acme/burrow", 7L)]);
         ui.GitHub.Opened.Should().BeEmpty("a click on the button isn't a click on the row");
-        (Act(ui, 3).Content, Act(ui, 3).IsEnabled, Act(ui, 4).Content).Should().Be(("Cancelling", false, "Starting"));
+        (Act(ui, 3).Content, Act(ui, 3).IsEnabled, Act(ui, 4).Content).Should().Be(("Canceling", false, "Starting"));
 
         ui.ReadGitHub();
-        Run(ui, 3).ButtonText.Should().Be("Cancelling", "GitHub hasn't done it yet");
+        Run(ui, 3).ButtonText.Should().Be("Canceling", "GitHub hasn't done it yet");
         ui.Click(Act(ui, 3));
         ui.GitHub.Acted.Should().HaveCount(3, "it was asked already");
 
@@ -231,7 +232,7 @@ public sealed class RunnersPanelTests
     [Fact]
     public Task MissingGhOffersToGetIt() => TestApp.Run(() =>
     {
-        using UiHarness ui = Open(new FakeGitHub { Problem = GitHubProblem.NotInstalled });
+        using UiHarness ui = Open(new PretendGitHub { Problem = GitHubProblem.NotInstalled });
         ui.Named<TextBlock>("NoticeTitle").Text.Should().Be("GitHub CLI isn't installed");
         ui.Click(ui.Named<Button>("GetGh"));
         ui.GitHub.Opened.Should().Equal("https://cli.github.com/");
@@ -243,7 +244,7 @@ public sealed class RunnersPanelTests
     [InlineData(true)]
     public Task SigningInShowsTheCodeThenTheRunners(bool permission) => TestApp.Run(() =>
     {
-        using UiHarness ui = Open(new FakeGitHub { Problem = permission ? GitHubProblem.NeedsPermission : GitHubProblem.SignedOut });
+        using UiHarness ui = Open(new PretendGitHub { Problem = permission ? GitHubProblem.NeedsPermission : GitHubProblem.SignedOut });
         ui.Named<TextBlock>("NoticeTitle").Text.Should().Be(permission ? "GitHub needs one more permission" : "You're not signed in to GitHub");
         ui.Click(ui.Named<Button>("SignIn"));
         ui.Until(() => ui.ViewModel.Runners.Code is not null);
@@ -253,7 +254,7 @@ public sealed class RunnersPanelTests
         ui.Click(ui.Named<Button>("CancelSignIn"));
         ui.Until(() => !ui.ViewModel.Runners.IsSigningIn);
         ui.Settle();
-        ui.Messages.Should().BeEmpty("cancelling isn't a failure");
+        ui.Messages.Should().BeEmpty("canceling isn't a failure");
 
         ui.Click(ui.Named<Button>("SignIn"));
         ui.GitHub.Problem = null;
@@ -280,7 +281,7 @@ public sealed class RunnersPanelTests
     {
         using UiHarness ui = Open();
         int before = ui.GitHub.Readings;
-        using var stop = new CancellationTokenSource();
+        using CancellationTokenSource stop = new CancellationTokenSource();
         Task running = ui.ViewModel.Runners.RunAsync(() => true, stop.Token);
         Readings(1, "at the start");
         ui.ViewModel.LookedAt();
@@ -301,40 +302,11 @@ public sealed class RunnersPanelTests
         void Readings(int count, string why)
         {
             for (int i = 0; i < 10; i++)
+            {
                 ui.Settle();
+                Thread.Sleep(20); // the reading itself goes on beside the window
+            }
             (ui.GitHub.Readings - before).Should().Be(count, why);
         }
-    });
-
-    /// <summary>Draws the panel's states, when TASKKILLR_SHOTS names a folder.</summary>
-    [Fact]
-    public Task Screenshots() => TestApp.Run(() =>
-    {
-        if (UiHarness.Shots is null)
-            return;
-        using (UiHarness ui = Open())
-        {
-            Shoot(ui, "runners");
-            (ui.Window.Width, ui.Window.Height) = (ui.Window.MinWidth, ui.Window.MinHeight);
-            Shoot(ui, "runners-smallest");
-            ui.Drag(ui.Named<Thumb>("MiddleEdge"), 600, 0);
-            Shoot(ui, "runners-squeezed");
-            (ui.Window.Width, ui.Window.Height) = (1280, 800);
-            ui.Settle();
-            ui.Click(ui.RowOf(11));
-            Shoot(ui, "runners-details");
-        }
-        foreach (GitHubProblem problem in new[] { GitHubProblem.NotInstalled, GitHubProblem.SignedOut, GitHubProblem.NeedsPermission })
-        {
-            using UiHarness ui = Open(new FakeGitHub { Problem = problem });
-            Shoot(ui, "runners-" + problem);
-            if (problem != GitHubProblem.SignedOut)
-                continue;
-            ui.Click(ui.Named<Button>("SignIn"));
-            ui.Until(() => ui.ViewModel.Runners.Code is not null);
-            Shoot(ui, "runners-code");
-        }
-
-        static void Shoot(UiHarness ui, string name) => ui.Shoot(name);
     });
 }

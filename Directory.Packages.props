@@ -15,7 +15,6 @@
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <!-- The Inter typeface (Darkroom), from Avalonia's own makers: OFL. -->
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
-    <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 
 

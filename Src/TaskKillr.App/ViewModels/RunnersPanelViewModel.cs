@@ -155,7 +155,7 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            using var pause = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using CancellationTokenSource pause = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _pause = pause;
             if (wanted() && _host.Settings.Current.ShowRunners)
                 await ReadAsync(cancellationToken);
@@ -203,7 +203,7 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
         if (_latest is not { } latest)
             return;
         DateTimeOffset now = _host.Time.GetUtcNow();
-        var left = latest.Runs.ToDictionary(r => r.Id);
+        Dictionary<long, Run> left = latest.Runs.ToDictionary(r => r.Id);
         for (int i = Runs.Count - 1; i >= 0; i--)
         {
             if (left.Remove(Runs[i].Id, out Run? run))
@@ -271,13 +271,13 @@ public sealed partial class RunnersPanelViewModel : ObservableObject
     {
         if (IsSigningIn)
             return;
-        using var signIn = _signIn = new CancellationTokenSource();
+        using CancellationTokenSource signIn = _signIn = new CancellationTokenSource();
         bool addPermission = Problem == GitHubProblem.NeedsPermission;
         IsSigningIn = true;
         try
         {
             // Made here, so the code arrives on this thread.
-            var code = new Progress<string>(c =>
+            Progress<string> code = new Progress<string>(c =>
             {
                 if (IsSigningIn)
                     Code = c;

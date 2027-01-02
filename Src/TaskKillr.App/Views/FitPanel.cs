@@ -61,7 +61,7 @@ public sealed class FitPanel : Panel
 
     private Border Piece(string text, string? tip)
     {
-        var piece = new Border
+        Border piece = new Border
         {
             Background = Brushes.Transparent,
             Child = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center },

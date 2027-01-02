@@ -15,6 +15,8 @@ public sealed partial class ProjectFilterViewModel(string? project) : Observable
         _ => Project,
     };
 
+    public string Tip => Project is null ? "Shows every project." : $"Shows only {(Project.Length == 0 ? "what has no known project" : Project)}. Click it again for everything.";
+
     [ObservableProperty] public partial int Count { get; set; }
     [ObservableProperty] public partial bool IsCurrent { get; set; }
 }

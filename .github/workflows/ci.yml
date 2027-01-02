@@ -1,14 +1,9 @@
+# One file for everything: checks, tests, packing and the release. Each step runs a script from Scripts/, so it can be run on a PC too.
+#
+# A release: raise the version with Scripts/bump-version.sh, commit, push to main. If everything passes and that version has no release yet,
+# exactly the files that were tested and packed here become the release. A push without a new version releases nothing, and 0.0.0 is never
+# released. If only the last step fails, "Re-run failed jobs" tries it again.
 name: CI
-
-# On every push and PR: gitleaks over the full history (secrets, plus the rules that keep hosts, LAN addresses,
-# user folders and emails out of this public repo), and the .NET build and tests.
-#
-# Then, on main, if all of that passed and the current VersionPrefix has no release yet: TaskKillr's Velopack
-# release, on this repo's own GitHub releases. Flow: Scripts/bump-version.sh -> commit -> push -> release.
-# A push without a bump releases nothing.
-#
-# 0.0.0 never releases. It also refuses to release while this repo is private, since installed copies read the
-# releases without a token.
 
 on:
   push:
@@ -19,131 +14,122 @@ on:
 permissions:
   contents: read
 
-# A running build is never stopped for a newer one: that could cut a release in half. The newer one waits, and is itself
-# replaced if a still newer one comes.
+# A running build is never stopped for a newer one: that could cut a release in half. The newer one waits, and is itself replaced if a still
+# newer one comes. GitHub doesn't replace one that only waits for a free computer; the very first step below does.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  secret-scan:
+  checks:
+    name: Secrets, scripts and version
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Only for the first step, to cancel this run.
+      actions: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      release: ${{ steps.release.outputs.release }}
     steps:
+      # From Runewire, proven there on 2027-01-01. Only here, never later, so that no release stops halfway. If GitHub can't be asked, the
+      # build goes on.
+      - name: Give way to a newer waiting run
+        timeout-minutes: 5
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $api = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/actions"
+          $request = @{ Headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }; TimeoutSec = 30 }
+          try {
+              $me = Invoke-RestMethod @request -Uri "$api/runs/$env:GITHUB_RUN_ID"
+              $branch = [uri]::EscapeDataString($me.head_branch)
+              $runs = (Invoke-RestMethod @request -Uri "$api/workflows/$($me.workflow_id)/runs?branch=$branch&per_page=50").workflow_runs
+              $newer = $runs | Where-Object {
+                  $_.run_number -gt $me.run_number -and $_.status -notin 'in_progress', 'completed' -and
+                  $_.head_repository.id -eq $me.head_repository.id -and
+                  ($_.event -eq 'pull_request') -eq ($me.event -eq 'pull_request')
+              } | Sort-Object run_number | Select-Object -Last 1
+              if (-not $newer) {
+                  'No newer run is waiting: building.'
+                  exit 0
+              }
+              Invoke-RestMethod @request -Method Post -Uri "$api/runs/$env:GITHUB_RUN_ID/cancel" | Out-Null
+          }
+          catch {
+              "::warning::Couldn't give way to a newer run, so this one builds: $($_.Exception.Message)"
+              exit 0
+          }
+          "::notice::Run $($newer.run_number) is newer and waiting: this run gives way to it."
+          Start-Sleep -Seconds 120
+          '::error::This run asked to be canceled, and two minutes later it still was not.'
+          exit 1
+
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # full history so gitleaks can scan all commits
-      # The gitleaks CLI directly, not gitleaks-action, which scans only the pushed range.
-      - name: Install gitleaks
-        env:
-          GITLEAKS_VERSION: 8.30.1
-        run: |
-          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
-          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          cd "$RUNNER_TEMP"
-          curl -sSfLO "$base/$file"
-          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $file\$" | sha256sum -c -
-          tar -xzf "$file" gitleaks
-          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: gitleaks (full history)
-        run: gitleaks git . --config .gitleaks.toml --redact --no-banner --verbose
-
-  dotnet:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+          fetch-depth: 0 # the whole history, for the secret scan
+      - uses: actions/setup-dotnet@v6 # the scripts start a small C# program
         with:
           global-json-file: global.json
-      - run: dotnet test --solution TaskKillr.slnx --configuration Release
+      - run: ./Scripts/setup.sh
+      - run: ./Scripts/check-repo.sh
+      - name: Is this a version to release?
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./Scripts/release-check.sh
 
-  # Only on main, and only once every job above has passed. One at a time: a second run waits, then finds the version
-  # released. The tag goes on the commit that was tested, not on whatever main is by then.
-  release:
-    needs: [secret-scan, dotnet]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  app:
+    name: Tests and packing
+    needs: checks
     runs-on: windows-latest
-    permissions:
-      contents: write
-    concurrency: release
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-
-      - name: Read version from Directory.Build.props
-        id: version
-        run: |
-          v=$(grep -oE '<VersionPrefix>[^<]+</VersionPrefix>' Directory.Build.props \
-              | sed -E 's|</?VersionPrefix>||g' \
-              | tr -d '[:space:]')
-          if [[ -z "$v" ]]; then
-              echo "Could not read VersionPrefix from Directory.Build.props" >&2
-              exit 1
-          fi
-          echo "VERSION=$v" >> "$GITHUB_OUTPUT"
-          echo "TAG=v$v"    >> "$GITHUB_OUTPUT"
-          echo "Version: $v"
-
-      - name: Decide whether to release
-        id: gate
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag="${{ steps.version.outputs.TAG }}"
-          if [[ "${{ steps.version.outputs.VERSION }}" == "0.0.0" ]]; then
-              echo "VersionPrefix is 0.0.0 (nothing shippable yet) - nothing to do."
-              echo "SKIP=true" >> "$GITHUB_OUTPUT"
-          elif answer=$(gh release view "$tag" --json tagName 2>&1); then
-              echo "Release $tag already exists - nothing to do."
-              echo "SKIP=true" >> "$GITHUB_OUTPUT"
-          elif [[ "$answer" != "release not found" ]]; then
-              # No connection, a rate limit, a bad token: none of them says that the release is missing.
-              echo "GitHub did not say whether $tag is released, so nothing is decided: $answer" >&2
-              exit 1
-          elif [[ "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" != "PUBLIC" ]]; then
-              echo "This repo is private: installed copies could not read the release. Make it public first." >&2
-              exit 1
-          else
-              echo "SKIP=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/setup-dotnet@v6
-        if: steps.gate.outputs.SKIP == 'false'
         with:
           global-json-file: global.json
+      - run: ./Scripts/test.sh --release
 
-      # The repository's address goes in here, so installed copies know where to look for updates.
-      - name: Publish
-        if: steps.gate.outputs.SKIP == 'false'
-        run: |
-          dotnet publish Src/TaskKillr.App/TaskKillr.App.csproj \
-              --configuration Release \
-              --runtime win-x64 \
-              --self-contained true \
-              --output publish \
-              -p:UpdateRepositoryUrl="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+      # An ordinary push to main skips packing. A pull request packs to show that it still works, and so does a run started by hand.
+      - name: Get vpk
+        if: github.event_name != 'push' || needs.checks.outputs.release == 'true'
+        run: ./Scripts/setup.sh --packaging
+      - name: Pack
+        if: github.event_name != 'push' || needs.checks.outputs.release == 'true'
+        run: ./Scripts/pack.sh
+      - name: Hand the files to the release
+        if: needs.checks.outputs.release == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: artifacts/pack/Releases/
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Install Velopack CLI
-        if: steps.gate.outputs.SKIP == 'false'
-        run: dotnet tool install -g vpk --version 1.2.161
-
-      - name: Pack with Velopack
-        if: steps.gate.outputs.SKIP == 'false'
-        run: |
-          vpk pack \
-              --packId TaskKillr \
-              --packVersion "${{ steps.version.outputs.VERSION }}" \
-              --packDir publish \
-              --mainExe TaskKillr.exe \
-              --runtime win-x64 \
-              --packTitle TaskKillr \
-              --icon Src/TaskKillr.App/Assets/icon.ico
-
-      - name: Create GitHub release
-        if: steps.gate.outputs.SKIP == 'false'
+  # The only job that may write to the repo. It builds nothing.
+  release:
+    name: Release
+    needs: [checks, app]
+    if: needs.checks.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: Releases
+      # The tag goes on the commit that was tested, not on whatever main is by now.
+      - name: Create the release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag="${{ steps.version.outputs.TAG }}"
-          gh release create "$tag" --target "$GITHUB_SHA" Releases/* --title "TaskKillr $tag" --notes ""
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.checks.outputs.version }}
+        run: gh release create "$TAG" Releases/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes

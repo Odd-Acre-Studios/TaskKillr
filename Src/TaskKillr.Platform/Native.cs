@@ -13,7 +13,7 @@ internal static unsafe class Native
     public const uint Synchronize = 0x00100000;
     public const int AccessDenied = 5;
     public const int InvalidParameter = 87;
-    public const int Cancelled = 1223;
+    public const int Canceled = 1223;
     public const uint InfoLengthMismatch = 0xC0000004;
 
     [DllImport("ntdll.dll")]

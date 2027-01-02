@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>$(WindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(WindowsMinimum)</SupportedOSPlatformVersion>
     <!-- xunit.v3 test projects are executables run by Microsoft.Testing.Platform (see global.json). -->
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
@@ -16,6 +17,10 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="AwesomeAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\ShippedPackages.cs" />
   </ItemGroup>
 
   <ItemGroup>

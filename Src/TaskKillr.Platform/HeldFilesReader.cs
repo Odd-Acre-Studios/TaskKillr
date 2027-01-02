@@ -66,8 +66,8 @@ public sealed unsafe class HeldFilesReader : IHeldFilesReader
         if (Handles(process) is not { } all || fileType == 0)
             return ([], true);
 
-        var names = new Namer(process);
-        var files = new List<string>();
+        Namer names = new Namer(process);
+        List<string> files = new List<string>();
         int stuck = 0;
         try
         {
@@ -118,7 +118,7 @@ public sealed unsafe class HeldFilesReader : IHeldFilesReader
     // Windows numbers its kinds of handle differently from version to version: open a file and see what it's called.
     private static readonly Lazy<uint> FileType = new(() =>
     {
-        using var own = new FileStream(Environment.ProcessPath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using FileStream own = new FileStream(Environment.ProcessPath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using SafeProcessHandle self = Native.OpenProcess(Native.QueryInformation, false, Environment.ProcessId);
         nint handle = own.SafeFileHandle.DangerousGetHandle();
         return Handles(self)?.FirstOrDefault(h => h.Handle == handle).Type ?? 0;
@@ -186,7 +186,7 @@ public sealed unsafe class HeldFilesReader : IHeldFilesReader
                 uint length = Native.GetFinalPathNameByHandle(copy, text, 2048, 0);
                 if (length is 0 or >= 2048)
                     return null;
-                var path = new string(text, 0, (int)length);
+                string path = new(text, 0, (int)length);
                 return path.StartsWith(@"\\?\UNC\", StringComparison.Ordinal) ? @"\\" + path[8..]
                     : path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path[4..] : path;
             }

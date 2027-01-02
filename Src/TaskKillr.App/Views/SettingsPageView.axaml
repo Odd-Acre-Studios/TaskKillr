@@ -1,67 +1,70 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:TaskKillr.App.Views"
              xmlns:vm="using:TaskKillr.App.ViewModels"
              x:Class="TaskKillr.App.Views.SettingsPageView"
              x:DataType="vm:SettingsPageViewModel">
     <ScrollViewer>
-        <StackPanel Margin="24,20,24,24" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Text="Settings" Classes="title" Margin="0,0,0,2" />
+        <!-- A column with a limit, so the cards stay readable on a wide monitor and shrink with a small window. -->
+        <Grid Margin="24,20,24,24">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="712" /></Grid.ColumnDefinitions>
+            <StackPanel Spacing="14">
+                <TextBlock Classes="title" Text="{Binding Title}" Margin="0,0,0,2" />
 
-            <Border Classes="card">
-                <StackPanel Spacing="14">
-                    <TextBlock Classes="heading" Text="List" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Refresh the list" VerticalAlignment="Center" />
-                        <ComboBox x:Name="Refresh" Grid.Column="1" Width="190" ItemsSource="{Binding RefreshChoices}" SelectedItem="{Binding RefreshSeconds}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding Converter={x:Static vm:Is.Seconds}}" /></DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="2" Margin="0,0,20,0">
-                            <TextBlock Text="Show running games" />
-                            <TextBlock Classes="quiet" FontSize="12" Text="Games started from an editor or from a project's folder. Installed ones (Steam, Epic) are never listed." />
+                <Border Classes="card">
+                    <StackPanel Spacing="16">
+                        <TextBlock Classes="heading" Text="List" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" Margin="0,0,20,0">
+                                <TextBlock Text="Refresh the list" />
+                                <TextBlock Classes="help" TextWrapping="Wrap" Text="How often it looks at what is running. F5 looks right away." />
+                            </StackPanel>
+                            <ComboBox x:Name="Refresh" Grid.Column="1" Width="190" ItemsSource="{Binding RefreshChoices}" SelectedItem="{Binding RefreshSeconds}"
+                                      AutomationProperties.Name="Refresh the list" ToolTip.Tip="Every 2 seconds shows changes as they happen, and uses more of the processor. Every 60 seconds hardly uses any.">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding Converter={x:Static vm:Is.Seconds}}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" Margin="0,0,20,0">
+                                <TextBlock Text="Show running games" />
+                                <TextBlock Classes="help" TextWrapping="Wrap" Text="Games started from an editor or from a project's folder. Installed ones (Steam, Epic) are never listed." />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="Games" Grid.Column="1" IsChecked="{Binding ShowGames}" AutomationProperties.Name="Show running games"
+                                          ToolTip.Tip="Turn it off to list only development tools, so a game you are testing can't be killed from here." />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" Margin="0,0,20,0">
+                                <TextBlock Text="Show GitHub runners" />
+                                <TextBlock Classes="help" TextWrapping="Wrap" Text="Your organizations' self-hosted runners and their runs, under every list. Uses GitHub CLI." />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="ShowRunners" Grid.Column="1" IsChecked="{Binding ShowRunners}" AutomationProperties.Name="Show GitHub runners"
+                                          ToolTip.Tip="Shows which build computers are busy and with what. Turn it off if you have none: TaskKillr then never asks GitHub." />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="16">
+                        <TextBlock Classes="heading" Text="What to look for" />
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Folders with your exported games" />
+                            <TextBlock Classes="help" TextWrapping="Wrap" Text="One per line. Only needed for builds kept outside their project; those inside one are found by themselves." />
+                            <TextBox x:Name="Folders" Text="{Binding ProjectFolders}" AcceptsReturn="True" MinHeight="72" Classes="code" AutomationProperties.Name="Folders with your exported games"
+                                     ToolTip.Tip="A game that runs from one of these folders is listed with its engine, as if it ran from its project." />
                         </StackPanel>
-                        <ToggleSwitch x:Name="Games" Grid.Column="1" IsChecked="{Binding ShowGames}" OnContent="" OffContent="" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="2" Margin="0,0,20,0">
-                            <TextBlock Text="Show GitHub runners" />
-                            <TextBlock Classes="quiet" FontSize="12" Text="Your organizations' self-hosted runners and their runs, under every list. Uses GitHub CLI." />
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="More programs for the Global page" />
+                            <TextBlock Classes="help" TextWrapping="Wrap" Text="Names separated by commas, such as node, python. The usual build tools are always included." />
+                            <TextBox x:Name="Programs" Text="{Binding ExtraPrograms}" Classes="code" AutomationProperties.Name="More programs for the Global page"
+                                     ToolTip.Tip="For tools of your own that get stuck: they are then listed on the Global page, where you can kill them." />
                         </StackPanel>
-                        <ToggleSwitch x:Name="ShowRunners" Grid.Column="1" IsChecked="{Binding ShowRunners}" OnContent="" OffContent="" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+                    </StackPanel>
+                </Border>
 
-            <Border Classes="card">
-                <StackPanel Spacing="14">
-                    <TextBlock Classes="heading" Text="What to look for" />
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Folders with your exported games" />
-                        <TextBlock Classes="quiet" FontSize="12" Text="One per line. Only needed for builds kept outside their project; those inside one are found by themselves." />
-                        <TextBox x:Name="Folders" Text="{Binding ProjectFolders}" AcceptsReturn="True" MinHeight="72" Classes="code" />
-                    </StackPanel>
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="More programs for the Global page" />
-                        <TextBlock Classes="quiet" FontSize="12" Text="Names separated by commas, such as node, python. The usual build tools are always included." />
-                        <TextBox x:Name="Programs" Text="{Binding ExtraPrograms}" Classes="code" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Classes="card">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="heading" Text="{Binding VersionText}" />
-                    <TextBlock x:Name="UpdateText" Classes="quiet" Text="{Binding Update.Text}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Check for updates" IsEnabled="{Binding Update.CanCheck}" Command="{Binding CheckForUpdatesCommand}" />
-                        <Button Content="Restart and install" IsVisible="{Binding Update.CanInstall}" Command="{Binding InstallUpdateCommand}" />
-                        <Button Content="Open the log folder" IsVisible="{Binding CanOpenLogs}" Command="{Binding OpenLogsCommand}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+                <v:ThisAppView DataContext="{Binding ThisApp}" />
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

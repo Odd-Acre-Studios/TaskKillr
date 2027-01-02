@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TaskKillr.App.ViewModels"
+             x:Class="TaskKillr.App.Views.ThisAppView"
+             x:DataType="vm:ThisAppViewModel">
+    <!-- The last card of Settings in every app. -->
+    <Border x:Name="ThisApp" Classes="card">
+        <StackPanel Spacing="16">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Spacing="6" Margin="20,0,4,0" VerticalAlignment="Center"
+                            ToolTip.Tip="Made by Odd Acre Studios.">
+                    <Path Data="{StaticResource OddAcreMark}" Fill="{StaticResource MainText}" Stretch="Uniform" Width="76" Height="76" />
+                    <TextBlock Classes="help" Text="Odd Acre Studios" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="heading" Text="This app" />
+                    <StackPanel Spacing="2">
+                        <TextBlock x:Name="VersionLine" Text="{Binding VersionText}" />
+                        <TextBlock Classes="help" x:Name="UpdateText" Text="{Binding Update.Text}" />
+                    </StackPanel>
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <Button x:Name="Install" Classes="main" Content="Restart and install" MinHeight="34" IsVisible="{Binding CanInstall}" Command="{Binding RestartAndInstallCommand}"
+                                ToolTip.Tip="Saves everything, closes the app, installs the new version and opens it again." />
+                        <Button x:Name="CheckForUpdates" Content="Check for updates" IsVisible="{Binding !CanInstall}" Command="{Binding CheckForUpdatesCommand}" ToolTip.ShowOnDisabled="True"
+                                ToolTip.Tip="Looks for a new version right now and downloads it. Only an installed copy can update." />
+                        <Button x:Name="OpenLogs" Content="Open log folder" Command="{Binding OpenLogsCommand}" ToolTip.ShowOnDisabled="True"
+                                ToolTip.Tip="The log says what the app did and what went wrong. Useful to send along when you report a problem." />
+                        <Button x:Name="OpenSettingsFolder" Content="Open settings folder" Command="{Binding OpenSettingsFolderCommand}" ToolTip.ShowOnDisabled="True"
+                                ToolTip.Tip="Where the app keeps your settings. Copy this folder to keep a backup." />
+                    </WrapPanel>
+                </StackPanel>
+            </DockPanel>
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding OffersStartWithWindows}">
+                <StackPanel Spacing="2" Margin="0,0,20,0">
+                    <TextBlock Text="Start with Windows" />
+                    <TextBlock x:Name="StartWithWindowsHelp" Classes="help" Text="{Binding StartWithWindowsHelp}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="StartWithWindows" Grid.Column="1" IsChecked="{Binding StartWithWindows}" IsEnabled="{Binding CanStartWithWindows}"
+                              AutomationProperties.Name="Start with Windows" ToolTip.ShowOnDisabled="True"
+                              ToolTip.Tip="Opens the app by itself when you sign in, so you don't have to. It makes signing in a little slower. Uninstalling the app turns it off." />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>
