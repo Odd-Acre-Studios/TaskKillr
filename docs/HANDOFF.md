@@ -33,7 +33,7 @@ None.
 
 These pass tests against stand-ins. Only an installed copy can prove them. The first four can be done once 0.3.0 is out:
 
-1. **The update from 0.2.1.** Open the installed 0.2.1, then Settings, "Check for updates". When it is ready, press "Restart and install" once.
+1. **The update from 0.2.1. Done by Matt on 2027-01-02: it works and looks good.** What it was: Open the installed 0.2.1, then Settings, "Check for updates". When it is ready, press "Restart and install" once.
    The app should come back by itself and say "Version 0.3.0" at the foot of the rail.
 2. **The settings afterward.** Before step 1, note the refresh time, the switches, the folders and the extra programs in Settings. After it, they
    should be the same, and so should the page that was open and the window's place.
