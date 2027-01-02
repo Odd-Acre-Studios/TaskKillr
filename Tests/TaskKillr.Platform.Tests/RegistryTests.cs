@@ -34,6 +34,19 @@ public sealed class RegistryTests : IDisposable
         Value().Should().Be("\"D:\\App.exe\"");
     }
 
+    /// <summary>Uninstalling an old copy, or testing the uninstall step, must not touch the copy that is in use.</summary>
+    [Fact]
+    public void UninstallingOnlyForgetsThisProgram()
+    {
+        AutoStart used = new(@"C:\Used\App.exe", _key, Approved);
+        used.Turn(true);
+        new AutoStart(@"C:\Other\App.exe", _key, Approved).Forget();
+        used.IsOn.Should().BeTrue();
+        used.Forget();
+        used.IsOn.Should().BeFalse();
+        used.Forget();
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(3, true)]

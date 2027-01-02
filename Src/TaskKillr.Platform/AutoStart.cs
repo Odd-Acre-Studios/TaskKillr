@@ -33,6 +33,13 @@ public sealed class AutoStart(string exe, string runKey = AutoStart.RunKey, stri
         }
     }
 
+    /// <summary>For when this program is uninstalled: another copy of the app keeps its own entry.</summary>
+    public void Forget()
+    {
+        if (Read(runKey) is string command && command == Command)
+            Turn(false);
+    }
+
     /// <summary>Points Windows at this program again, in case the app was installed somewhere else since.</summary>
     public void KeepCurrent()
     {

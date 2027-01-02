@@ -376,6 +376,10 @@
     <Style Selector="TextBox:empty /template/ TextBlock#PART_Placeholder">
         <Setter Property="Opacity" Value="1" />
     </Style>
+    <!-- The same for a list with nothing chosen. -->
+    <Style Selector="ComboBox:not(:selected) /template/ TextBlock#PlaceholderTextBlock">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
     <Style Selector="ToggleSwitch">
         <Setter Property="OnContent" Value="" />
         <Setter Property="OffContent" Value="" />

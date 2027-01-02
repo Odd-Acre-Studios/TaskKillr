@@ -24,6 +24,8 @@ None known.
 - **The log hid only some secrets.** One in JSON with a name such as `"plexToken"` was written out, and so was the second word of a password in quotes.
   This app has no such settings, so nothing known got into a log; command lines that are copied use the same code. Copied from `avalonia-template`, where PlexTool found it.
 - **Fields that can't be used stay dark.** They were light gray.
+- **Uninstalling a copy, or testing that step, turned Start with Windows off for the copy in use.** Now only that program's own entry goes.
+- **The hint in a drop-down with nothing chosen** is drawn at full strength, and `pack.sh` asks the project for the program's name. All three from `avalonia-template`.
 
 ## To do
 

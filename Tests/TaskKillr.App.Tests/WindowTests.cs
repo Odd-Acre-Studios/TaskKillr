@@ -397,6 +397,21 @@ public sealed class WindowTests
             .Select(text => text.Text);
     });
 
+    /// <summary>Fluent draws the hint of a list with nothing chosen at half strength, and dimmer still while the list can't be used.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task TheHintInAListWithNothingChosenIsDrawnAtFullStrength(bool enabled) => TestApp.Run(() =>
+    {
+        using UiHarness ui = new(Busy());
+        ui.Window.Content = new ComboBox { PlaceholderText = "Nothing chosen", IsEnabled = enabled };
+        ui.Settle();
+        TextBlock hint = ui.All<TextBlock>().Single(text => text.Text == "Nothing chosen");
+
+        hint.GetSelfAndVisualAncestors().Select(visual => visual.Opacity).Should().OnlyContain(opacity => opacity == 1);
+        ((ISolidColorBrush)hint.Foreground!).Opacity.Should().Be(1);
+    });
+
     /// <summary>Fluent's own disabled fields are light gray, which glares on this dark page.</summary>
     [Fact]
     public Task FieldsThatCannotBeUsedStayDark() => TestApp.Run(() =>

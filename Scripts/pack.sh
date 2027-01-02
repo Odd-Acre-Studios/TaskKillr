@@ -42,6 +42,8 @@ property() { tr -d '\r' < Directory.Build.props | sed -n "s|.*<$1>\(.*\)</$1>.*|
 app="$(property Product)"
 version="$(property VersionPrefix)"
 portable="$(property AppPortable)"
+# What the program is called, which an app that is older than this template may not have named after itself.
+program="$(dotnet msbuild "Src/$app.App" -getProperty:AssemblyName | tr -d '\r').exe"
 case "$portable" in true|false) ;; *) fail "AppPortable in Directory.Build.props is '$portable'. It must be true or false." ;; esac
 # 0.0.0 means nothing is released yet. Velopack doesn't take it, and this name can't be mistaken for a release.
 if [ "$version" = 0.0.0 ]; then version=0.0.1-local; fi
@@ -62,14 +64,14 @@ if [ -d "Src/$app.Cli" ]; then
 fi
 echo "==> The app"
 dotnet publish "Src/$app.App" --configuration Release --runtime win-x64 --self-contained true --output "$out/publish" --nologo --verbosity quiet
-[ -f "$out/publish/$app.exe" ] || fail "the build made no $app.exe"
+[ -f "$out/publish/$program" ] || fail "the build made no $program"
 # What the notices say about .NET itself can only be checked here: it isn't in an ordinary build.
 ls "$out/publish/licenses/Microsoft.NETCore.App.Runtime.win-x64/"* >/dev/null 2>&1 || fail "the license of .NET isn't in the build; see Notices.targets"
 
 if $publish_only; then echo "Done: $out/publish"; exit 0; fi
 
 echo "==> Packing $version"
-arguments=(pack --packId "$app" --packVersion "$version" --packDir "$out/publish" --mainExe "$app.exe" --runtime win-x64
+arguments=(pack --packId "$app" --packVersion "$version" --packDir "$out/publish" --mainExe "$program" --runtime win-x64
     --packTitle "$app" --packAuthors "$(property Company)" --icon "Src/$app.App/Assets/icon.ico" --outputDir "$out/Releases")
 if ! $portable; then arguments+=(--noPortable); fi
 "$vpk" "${arguments[@]}"

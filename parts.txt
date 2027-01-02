@@ -1,15 +1,15 @@
 # Which version of each shared part this app is on. See Parts/README.md in avalonia-template.
 command-line none The app has no command line.
 logs 2
-look 2
+look 3
 messages 1
 portable 1
-repo-basics 1
+repo-basics 2
 screens 1
 secrets none The app keeps no passwords or tokens.
 settings 1
 single-instance 1
-start-with-windows 1
+start-with-windows 2
 this-app-card 1
 tray 1
 updates 1

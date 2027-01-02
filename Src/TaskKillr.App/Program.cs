@@ -63,7 +63,7 @@ internal static class Program
     }
 
     /// <summary>Uninstalling takes the app out of Windows' startup, where it would point at nothing.</summary>
-    private static void LeaveWindowsClean() => Try(() => new AutoStart("").Turn(false), _ => { });
+    private static void LeaveWindowsClean() => Try(() => new AutoStart(Environment.ProcessPath!).Forget(), _ => { });
 
     /// <summary>A company's rules can block the registry. The app runs without it.</summary>
     private static void Try(Action change, Action<Exception> failed)
